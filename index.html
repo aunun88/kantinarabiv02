@@ -787,15 +787,26 @@
 
       switchTab(tabName) {
         if (tabName !== "kasir") Kasir.stopScanner();
-        document.querySelectorAll(".tab-section").forEach(el => el.classList.add("hidden"));
+        document.querySelectorAll(".tab-section").forEach(el => {
+          el.classList.add("hidden");
+          el.style.display = "none";
+        });
         const target = document.getElementById("tab-" + tabName);
-        if (target) target.classList.remove("hidden");
+        if (target) {
+          target.classList.remove("hidden");
+          target.style.display = "";
+        }
 
         // Tampilkan floating checkout bar hanya di tab Kasir (untuk layar HP)
         const mobileBar = document.getElementById("mobile-kasir-bar");
         if (mobileBar) {
-          if (tabName === "kasir") mobileBar.classList.remove("hidden");
-          else mobileBar.classList.add("hidden");
+          if (tabName === "kasir") {
+            mobileBar.classList.remove("hidden");
+            mobileBar.style.display = "";
+          } else {
+            mobileBar.classList.add("hidden");
+            mobileBar.style.display = "none";
+          }
         }
 
         document.querySelectorAll(".nav-btn").forEach(btn => {
@@ -1261,8 +1272,15 @@
       },
 
       switchSubTab(name) {
-        document.querySelectorAll(".bendahara-subtab").forEach(el => el.classList.add("hidden"));
-        document.getElementById("subtab-" + name).classList.remove("hidden");
+        document.querySelectorAll(".bendahara-subtab").forEach(el => {
+          el.classList.add("hidden");
+          el.style.display = "none";
+        });
+        const subTarget = document.getElementById("subtab-" + name);
+        if (subTarget) {
+          subTarget.classList.remove("hidden");
+          subTarget.style.display = "";
+        }
 
         document.querySelectorAll(".sub-nav-btn").forEach(btn => {
           btn.className = "sub-nav-btn bg-white text-slate-600 border border-slate-200 px-4 py-2 rounded-xl text-sm font-semibold";
