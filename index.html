@@ -845,9 +845,14 @@
       isScanning: false,
 
       renderProducts() {
-        const query = document.getElementById("search-product").value.toLowerCase();
+        const query = String(document.getElementById("search-product")?.value || "").toLowerCase();
         const grid = document.getElementById("product-grid");
-        const filtered = State.products.filter(p => p.Nama_Item.toLowerCase().includes(query));
+        if (!grid) return;
+
+        const filtered = State.products.filter(p =>
+          String(p.Nama_Item || "").toLowerCase().includes(query) ||
+          String(p.Kategori || "").toLowerCase().includes(query)
+        );
 
         if (filtered.length === 0) {
           grid.innerHTML = `<p class="col-span-full text-center text-slate-400 text-sm py-6">Menu tidak ditemukan.</p>`;
@@ -855,17 +860,25 @@
         }
 
         grid.innerHTML = filtered.map(p => {
-          const habis = p.Stok <= 0;
+          const stok = Number(p.Stok) || 0;
+          const habis = stok <= 0;
+          const safeId = String(p.ID_Produk).replace(/'/g, "\\'");
+          const inCart = State.cart.find(c => !c.isManual && String(c.id) === String(p.ID_Produk));
+          const badgeQty = inCart ? `<span class="bg-emerald-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">${inCart.qty}x</span>` : "";
+
           return `
-            <button onclick="Kasir.addToCart('${p.ID_Produk}')" ${habis ? "disabled" : ""} 
-              class="text-left p-3 sm:p-3.5 rounded-xl border ${habis ? 'bg-slate-100 border-slate-200 opacity-50 cursor-not-allowed' : 'bg-white border-slate-200 hover:border-emerald-500 active:scale-[0.98] hover:shadow-sm'} transition flex flex-col justify-between">
+            <button type="button" onclick="Kasir.addToCart('${safeId}')" ${habis ? "disabled" : ""} 
+              class="text-left p-3 sm:p-3.5 rounded-xl border ${habis ? 'bg-slate-100 border-slate-200 opacity-50 cursor-not-allowed' : inCart ? 'bg-emerald-50/70 border-emerald-500 ring-1 ring-emerald-500/30 active:scale-[0.97]' : 'bg-white border-slate-200 hover:border-emerald-500 active:scale-[0.97] hover:shadow-sm'} transition flex flex-col justify-between">
               <div>
-                <span class="text-[10px] font-bold uppercase text-slate-400">${p.Kategori}</span>
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[10px] font-bold uppercase text-slate-400 truncate">${p.Kategori || 'Umum'}</span>
+                  ${badgeQty}
+                </div>
                 <h4 class="font-bold text-xs sm:text-sm text-slate-800 line-clamp-2 mt-0.5">${p.Nama_Item}</h4>
               </div>
               <div class="mt-2.5 flex items-center justify-between gap-1">
                 <span class="font-extrabold text-emerald-700 text-xs sm:text-sm">${Format.rp(p.Harga)}</span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded-full ${habis ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}">Stok: ${p.Stok}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded-full ${habis ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}">Stok: ${stok}</span>
               </div>
             </button>
           `;
@@ -1025,17 +1038,18 @@
       },
 
       addToCart(productId) {
-        const prod = State.products.find(p => p.ID_Produk === productId);
-        if (!prod || prod.Stok <= 0) return;
+        const prod = State.products.find(p => String(p.ID_Produk) === String(productId));
+        if (!prod || (Number(prod.Stok) || 0) <= 0) return;
 
-        const existing = State.cart.find(c => !c.isManual && c.id === productId);
+        const existing = State.cart.find(c => !c.isManual && String(c.id) === String(productId));
         if (existing) {
-          if (existing.qty >= prod.Stok) return App.notify("Stok tidak mencukupi!", "error");
+          if (existing.qty >= Number(prod.Stok)) return App.notify("Stok tidak mencukupi!", "error");
           existing.qty += 1;
         } else {
-          State.cart.push({ id: prod.ID_Produk, nama: prod.Nama_Item, harga: prod.Harga, qty: 1, isManual: false });
+          State.cart.push({ id: String(prod.ID_Produk), nama: String(prod.Nama_Item), harga: Number(prod.Harga) || 0, qty: 1, isManual: false });
         }
         App.notify(`+ ${prod.Nama_Item} ditambahkan`, "info");
+        this.renderProducts();
         this.renderCart();
       },
 
@@ -1066,11 +1080,12 @@
       },
 
       changeQty(itemId, delta) {
-        const idx = State.cart.findIndex(c => c.id === itemId);
+        const idx = State.cart.findIndex(c => String(c.id) === String(itemId));
         if (idx === -1) return;
         if (State.cart[idx].isManual && delta > 0) return;
         State.cart[idx].qty += delta;
         if (State.cart[idx].qty <= 0) State.cart.splice(idx, 1);
+        this.renderProducts();
         this.renderCart();
       },
 
@@ -1138,6 +1153,7 @@
         if (pDesk) pDesk.value = "";
         if (pMob) pMob.value = "";
         this.updateMobileSantriBadge();
+        this.renderProducts();
         this.renderCart();
       },
 
