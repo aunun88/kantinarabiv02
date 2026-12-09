@@ -14,24 +14,66 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
     .tab-active { background-color: #059669; color: white; }
+
+    /* Standar Ukuran Kartu Identitas (ID Card CR80: 85.6mm x 54mm) */
+    .id-card-frame {
+      width: 85.6mm;
+      height: 54mm;
+      border-radius: 3.2mm;
+      position: relative;
+      overflow: hidden;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
     @media print {
-      body * { visibility: hidden; }
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
+      body * {
+        visibility: hidden;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
       body.print-single #qr-card-printable,
-      body.print-single #qr-card-printable * { visibility: visible; }
+      body.print-single #qr-card-printable * {
+        visibility: visible;
+      }
       body.print-single #qr-card-printable {
-        position: fixed; left: 50%; top: 50%;
+        position: fixed;
+        left: 50%;
+        top: 50%;
         transform: translate(-50%, -50%);
-        box-shadow: none; border: 2px solid #059669;
+        box-shadow: none !important;
+        margin: 0 !important;
       }
       body.print-bulk #bulk-qr-printable-area,
-      body.print-bulk #bulk-qr-printable-area * { visibility: visible; }
-      body.print-bulk #bulk-qr-printable-area {
-        position: absolute; left: 0; top: 0; width: 100%;
-        background: white; padding: 10mm;
+      body.print-bulk #bulk-qr-printable-area * {
+        visibility: visible;
       }
-      .qr-bulk-item { break-inside: avoid; page-break-inside: avoid; }
+      body.print-bulk #bulk-qr-printable-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+        padding: 0 !important;
+        display: grid !important;
+        grid-template-columns: repeat(2, 85.6mm) !important;
+        gap: 6mm !important;
+        justify-content: center !important;
+      }
+      .qr-bulk-item {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        box-shadow: none !important;
+      }
     }
   </style>
 </head>
@@ -108,8 +150,13 @@
           <!-- Pencarian / Scan Santri -->
           <div class="space-y-2">
             <div class="flex gap-2">
-              <input type="text" id="kasir-search-santri" oninput="Kasir.searchSantri()" placeholder="Ketik ID (S001) atau Nama..." class="flex-1 min-w-0 text-sm border border-slate-300 rounded-xl px-3 py-3 sm:py-2.5 focus:outline-none focus:border-emerald-500">
-              <button onclick="Kasir.toggleScanner()" id="btn-toggle-scan" class="bg-slate-800 hover:bg-slate-900 active:scale-95 text-white px-4 py-3 sm:py-2.5 rounded-xl flex items-center gap-1.5 text-sm font-bold shrink-0 shadow-sm">
+              <div class="relative flex-1 min-w-0">
+                <input type="text" id="kasir-search-santri" oninput="Kasir.searchSantri()" placeholder="Ketik ID (S001) atau Nama..." class="w-full text-sm border border-slate-300 rounded-xl pl-3 pr-8 py-3 sm:py-2.5 focus:outline-none focus:border-emerald-500">
+                <button type="button" onclick="Kasir.clearSantriSearch()" title="Hapus pencarian" class="hidden id-clear-btn absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1">
+                  <i data-lucide="x-circle" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <button onclick="Kasir.toggleScanner()" id="btn-toggle-scan" class="bg-blue-700 hover:bg-blue-800 active:scale-95 text-white px-4 py-3 sm:py-2.5 rounded-xl flex items-center gap-1.5 text-sm font-bold shrink-0 shadow-sm">
                 <i data-lucide="qr-code" class="w-4 h-4"></i> Scan QR
               </button>
             </div>
@@ -183,13 +230,16 @@
 
         <!-- BAGIAN B: TAMBAH NOMINAL BEBAS KE KERANJANG -->
         <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
-          <h2 class="font-bold text-slate-800 text-sm flex items-center gap-2">🔢 Tambah Nominal Bebas / Non-Menu</h2>
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-slate-800 text-sm flex items-center gap-2">🔢 Tambah Nominal Bebas / Non-Menu</h2>
+            <button type="button" onclick="Kasir.clearManualInput()" class="text-[11px] font-semibold text-slate-400 hover:text-rose-600">Bersihkan</button>
+          </div>
           <div class="grid grid-cols-12 gap-2">
             <div class="col-span-6 sm:col-span-5">
-              <input type="number" inputmode="numeric" id="manual-nominal-input" placeholder="Nominal (Rp)..." class="w-full text-base font-extrabold text-emerald-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-emerald-500">
+              <input type="number" inputmode="numeric" id="manual-nominal-input" placeholder="Nominal (Rp)..." class="w-full text-base font-extrabold text-blue-700 bg-blue-50/40 border border-blue-200 rounded-xl px-3 py-3 sm:py-2.5 focus:outline-none focus:border-blue-500">
             </div>
             <div class="col-span-6 sm:col-span-4">
-              <input type="text" id="manual-note-input" placeholder="Ket: Gorengan..." class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-emerald-500">
+              <input type="text" id="manual-note-input" placeholder="Ket: Gorengan..." class="w-full text-sm border border-slate-200 rounded-xl px-3 py-3 sm:py-2.5 focus:outline-none focus:border-blue-500">
             </div>
             <div class="col-span-12 sm:col-span-3">
               <button onclick="Kasir.addManualToCart()" class="w-full h-full bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-bold rounded-xl text-xs py-3 sm:py-2.5 px-3 transition">
@@ -199,10 +249,10 @@
           </div>
           <!-- Tombol Cepat Nominal -->
           <div class="grid grid-cols-4 gap-2 pt-1">
-            <button onclick="Kasir.addQuickManual(1000)" class="py-2.5 sm:py-1.5 bg-slate-100 hover:bg-emerald-50 active:bg-emerald-100 text-slate-700 font-bold rounded-xl text-xs">+1.000</button>
-            <button onclick="Kasir.addQuickManual(2000)" class="py-2.5 sm:py-1.5 bg-slate-100 hover:bg-emerald-50 active:bg-emerald-100 text-slate-700 font-bold rounded-xl text-xs">+2.000</button>
-            <button onclick="Kasir.addQuickManual(5000)" class="py-2.5 sm:py-1.5 bg-slate-100 hover:bg-emerald-50 active:bg-emerald-100 text-slate-700 font-bold rounded-xl text-xs">+5.000</button>
-            <button onclick="Kasir.addQuickManual(10000)" class="py-2.5 sm:py-1.5 bg-slate-100 hover:bg-emerald-50 active:bg-emerald-100 text-slate-700 font-bold rounded-xl text-xs">+10.000</button>
+            <button onclick="Kasir.addQuickManual(1000)" class="py-2.5 sm:py-1.5 bg-blue-50 hover:bg-blue-100 active:bg-blue-200 text-blue-800 font-bold rounded-xl text-xs">+1.000</button>
+            <button onclick="Kasir.addQuickManual(2000)" class="py-2.5 sm:py-1.5 bg-blue-50 hover:bg-blue-100 active:bg-blue-200 text-blue-800 font-bold rounded-xl text-xs">+2.000</button>
+            <button onclick="Kasir.addQuickManual(5000)" class="py-2.5 sm:py-1.5 bg-blue-50 hover:bg-blue-100 active:bg-blue-200 text-blue-800 font-bold rounded-xl text-xs">+5.000</button>
+            <button onclick="Kasir.addQuickManual(10000)" class="py-2.5 sm:py-1.5 bg-blue-50 hover:bg-blue-100 active:bg-blue-200 text-blue-800 font-bold rounded-xl text-xs">+10.000</button>
           </div>
         </div>
 
@@ -496,60 +546,88 @@
   </main>
 
   <!-- FLOATING MOBILE CART BAR (Hanya muncul di HP saat di tab Kasir) -->
-  <div id="mobile-kasir-bar" class="lg:hidden fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur text-white px-4 py-3 shadow-2xl border-t border-slate-800 z-30 flex items-center justify-between gap-3">
-    <div>
-      <span class="text-[11px] text-slate-400 block">Keranjang (<span id="mobile-cart-count">0</span> item)</span>
-      <span id="mobile-total-display" class="text-lg font-extrabold text-emerald-400">Rp 0</span>
+  <div id="mobile-kasir-bar" class="lg:hidden fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur text-white px-3.5 py-2.5 shadow-2xl border-t border-slate-800 z-30 flex items-center justify-between gap-2.5">
+    <div class="min-w-0">
+      <div class="flex items-center gap-1.5">
+        <span class="text-[11px] text-slate-400">Keranjang (<span id="mobile-cart-count" class="text-white font-bold">0</span>)</span>
+        <span id="mobile-santri-badge" class="hidden text-[10px] font-bold bg-blue-600/30 text-blue-200 border border-blue-400/30 px-1.5 py-0.2 rounded truncate max-w-[110px]">-</span>
+      </div>
+      <span id="mobile-total-display" class="text-lg font-extrabold text-emerald-400 leading-tight block">Rp 0</span>
     </div>
-    <button onclick="Kasir.scrollToMobileCheckout()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold px-4 py-2.5 rounded-xl text-sm flex items-center gap-1.5 shadow-md">
+    <button onclick="Kasir.scrollToMobileCheckout()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-md shrink-0">
       Bayar & PIN <i data-lucide="arrow-down-circle" class="w-4 h-4"></i>
     </button>
   </div>
 
-  <!-- MODAL KARTU QR CODE JAJAN SISWA (SATUAN) -->
-  <div id="qr-card-modal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-white max-w-sm w-full rounded-2xl p-6 shadow-2xl space-y-4">
-      <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-        <h3 class="font-bold text-slate-800 text-sm">Kartu Jajan Cashless</h3>
+  <!-- MODAL KARTU QR CODE JAJAN SISWA (SATUAN - UKURAN ID CARD BIRU) -->
+  <div id="qr-card-modal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white max-w-md w-full rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-2.5">
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Kartu Identitas Jajan (ID Card)</h3>
+          <p class="text-[11px] text-slate-400">Ukuran standar 85.6 × 54 mm</p>
+        </div>
         <button onclick="Bendahara.closeQrModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
-      <!-- Area Kartu Siap Cetak -->
-      <div id="qr-card-printable" class="bg-gradient-to-br from-emerald-700 to-teal-800 text-white rounded-2xl p-5 shadow-lg border border-emerald-500 text-center space-y-3">
-        <div>
-          <p class="text-[10px] uppercase tracking-widest text-emerald-200 font-bold">Kartu Jajan Digital</p>
-          <h4 id="qr-card-kantin" class="font-extrabold text-base">Kantin Arabi Cashless</h4>
-        </div>
-        <div class="bg-white p-3 rounded-xl inline-block mx-auto shadow-inner">
-          <div id="qr-code-canvas"></div>
-        </div>
-        <div>
-          <span id="qr-card-id" class="text-xs font-mono font-bold bg-white/20 px-2.5 py-0.5 rounded-full">S001</span>
-          <h5 id="qr-card-nama" class="font-extrabold text-lg mt-1">Nama Siswa</h5>
-          <p id="qr-card-kelas" class="text-xs text-emerald-100">Kelas</p>
+      <!-- Area Kartu Siap Cetak (Ukuran ID Card 85.6mm x 54mm, Tema Biru) -->
+      <div class="flex justify-center py-2 bg-slate-100 rounded-xl overflow-x-auto">
+        <div id="qr-card-printable" class="id-card-frame bg-gradient-to-br from-blue-700 via-blue-600 to-sky-500 text-white shadow-xl border border-blue-400/50 flex flex-col justify-between p-3">
+          <!-- Dekorasi Aksen Biru -->
+          <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10 pointer-events-none"></div>
+          <div class="absolute -left-6 -bottom-8 w-24 h-24 rounded-full bg-sky-300/15 pointer-events-none"></div>
+
+          <!-- Header Kartu -->
+          <div class="relative z-10 flex items-center justify-between border-b border-white/25 pb-1.5">
+            <div class="min-w-0">
+              <p class="text-[7px] uppercase tracking-[0.16em] text-blue-100 font-bold leading-none">Kartu Jajan Cashless</p>
+              <h4 id="qr-card-kantin" class="font-extrabold text-[11px] text-white truncate mt-0.5 leading-tight">Kantin Arabi Cashless</h4>
+            </div>
+            <span id="qr-card-id" class="text-[9px] font-mono font-extrabold bg-white text-blue-800 px-2 py-0.5 rounded-md shadow-sm shrink-0">S001</span>
+          </div>
+
+          <!-- Isi Utama: QR & Identitas Murid -->
+          <div class="relative z-10 flex items-center justify-between gap-2.5 my-auto pt-1">
+            <div class="min-w-0 flex-1 space-y-1">
+              <p class="text-[8px] uppercase tracking-wider text-blue-100 font-semibold">Nama Murid</p>
+              <h5 id="qr-card-nama" class="font-extrabold text-[13px] leading-snug text-white break-words line-clamp-2">Nama Siswa</h5>
+              <div class="inline-block bg-blue-950/35 border border-white/20 rounded-md px-2 py-0.5 mt-0.5">
+                <p id="qr-card-kelas" class="text-[9px] font-bold text-sky-100 leading-none">Kelas 7A</p>
+              </div>
+            </div>
+            <div class="bg-white p-1.5 rounded-lg shadow-md shrink-0">
+              <div id="qr-code-canvas"></div>
+            </div>
+          </div>
+
+          <!-- Footer Kartu -->
+          <div class="relative z-10 flex items-center justify-between text-[7px] text-blue-100/90 pt-1 border-t border-white/15">
+            <span>Scan QR di Kasir Kantin</span>
+            <span class="font-semibold">ID CARD • v0.2</span>
+          </div>
         </div>
       </div>
 
       <div class="flex gap-2">
-        <button onclick="Bendahara.triggerSinglePrint()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm flex items-center justify-center gap-1.5">
-          <i data-lucide="printer" class="w-4 h-4"></i> Cetak Kartu
+        <button onclick="Bendahara.triggerSinglePrint()" class="flex-1 bg-blue-700 hover:bg-blue-800 text-white font-bold py-2.5 rounded-xl text-sm flex items-center justify-center gap-1.5 shadow-sm">
+          <i data-lucide="printer" class="w-4 h-4"></i> Cetak ID Card
         </button>
         <button onclick="Bendahara.closeQrModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm">Tutup</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL CETAK KARTU QR MASSAL (BULK PRINT) -->
+  <!-- MODAL CETAK KARTU QR MASSAL (BULK PRINT - UKURAN ID CARD BIRU) -->
   <div id="bulk-qr-modal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6">
     <div class="bg-white max-w-4xl w-full max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
         <div>
-          <h3 class="font-bold text-slate-800 text-base">Pratinjau Cetak Kartu QR Massal (<span id="bulk-qr-count">0</span> Kartu)</h3>
-          <p class="text-xs text-slate-500">Siap dicetak ke kertas A4/F4 atau disimpan sebagai PDF.</p>
+          <h3 class="font-bold text-slate-800 text-base">Pratinjau Cetak ID Card Massal (<span id="bulk-qr-count">0</span> Kartu)</h3>
+          <p class="text-xs text-slate-500">Ukuran standar ID Card (85.6 × 54 mm) bertema biru, siap cetak A4/F4 atau PDF.</p>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="Bendahara.triggerBulkPrint()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-sm">
-            <i data-lucide="printer" class="w-4 h-4"></i> Print Sekarang
+          <button onclick="Bendahara.triggerBulkPrint()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="printer" class="w-4 h-4"></i> Print Semua ID Card
           </button>
           <button onclick="Bendahara.closeBulkQrModal()" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-xs sm:text-sm">Tutup</button>
         </div>
@@ -557,7 +635,7 @@
 
       <!-- Area Grid Kartu Siap Cetak Massal -->
       <div class="p-4 sm:p-6 overflow-y-auto flex-1 bg-slate-100">
-        <div id="bulk-qr-printable-area" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div id="bulk-qr-printable-area" class="flex flex-wrap justify-center gap-4">
           <!-- Diisi otomatis via JS -->
         </div>
       </div>
@@ -795,7 +873,14 @@
       },
 
       searchSantri() {
-        const q = document.getElementById("kasir-search-santri").value.trim().toLowerCase();
+        const inputEl = document.getElementById("kasir-search-santri");
+        const q = inputEl.value.trim().toLowerCase();
+        const clearBtn = document.querySelector(".id-clear-btn");
+        if (clearBtn) {
+          if (q.length > 0) clearBtn.classList.remove("hidden");
+          else clearBtn.classList.add("hidden");
+        }
+
         const box = document.getElementById("kasir-santri-suggestions");
         if (!q) {
           box.classList.add("hidden");
@@ -822,6 +907,32 @@
         box.classList.remove("hidden");
       },
 
+      clearSantriSearch() {
+        document.getElementById("kasir-search-santri").value = "";
+        document.getElementById("kasir-santri-suggestions").classList.add("hidden");
+        document.getElementById("selected-santri-card").classList.add("hidden");
+        const clearBtn = document.querySelector(".id-clear-btn");
+        if (clearBtn) clearBtn.classList.add("hidden");
+        State.selectedSantri = null;
+        this.updateMobileSantriBadge();
+      },
+
+      clearManualInput() {
+        document.getElementById("manual-nominal-input").value = "";
+        document.getElementById("manual-note-input").value = "";
+      },
+
+      updateMobileSantriBadge() {
+        const badge = document.getElementById("mobile-santri-badge");
+        if (!badge) return;
+        if (State.selectedSantri) {
+          badge.innerText = `${State.selectedSantri.Nama} (${Format.rp(State.selectedSantri.Saldo)})`;
+          badge.classList.remove("hidden");
+        } else {
+          badge.classList.add("hidden");
+        }
+      },
+
       selectSantri(idSantri) {
         const cleanId = String(idSantri).trim().toUpperCase();
         const user = State.users.find(u => String(u.ID_Santri).toUpperCase() === cleanId);
@@ -835,6 +946,9 @@
 
         State.selectedSantri = user;
         document.getElementById("kasir-search-santri").value = `${user.ID_Santri} - ${user.Nama}`;
+        const clearBtn = document.querySelector(".id-clear-btn");
+        if (clearBtn) clearBtn.classList.remove("hidden");
+
         document.getElementById("sc-id").innerText = user.ID_Santri;
         document.getElementById("sc-nama").innerText = user.Nama;
         document.getElementById("sc-kelas").innerText = "Kelas " + user.Kelas;
@@ -843,6 +957,7 @@
           ? "Limit: " + Format.rp(user.Limit_Harian) + "/hr"
           : "Limit: Bebas";
         document.getElementById("selected-santri-card").classList.remove("hidden");
+        this.updateMobileSantriBadge();
         return true;
       },
 
@@ -920,6 +1035,7 @@
         } else {
           State.cart.push({ id: prod.ID_Produk, nama: prod.Nama_Item, harga: prod.Harga, qty: 1, isManual: false });
         }
+        App.notify(`+ ${prod.Nama_Item} ditambahkan`, "info");
         this.renderCart();
       },
 
@@ -945,6 +1061,7 @@
 
         inputNominal.value = "";
         inputNote.value = "";
+        App.notify(`+ ${note} (${Format.rp(nominal)}) masuk keranjang`, "info");
         this.renderCart();
       },
 
@@ -1013,11 +1130,14 @@
         State.cart = [];
         State.selectedSantri = null;
         document.getElementById("kasir-search-santri").value = "";
+        const clearBtn = document.querySelector(".id-clear-btn");
+        if (clearBtn) clearBtn.classList.add("hidden");
         document.getElementById("selected-santri-card").classList.add("hidden");
         const pDesk = document.getElementById("kasir-pin-desktop");
         const pMob = document.getElementById("kasir-pin-mobile");
         if (pDesk) pDesk.value = "";
         if (pMob) pMob.value = "";
+        this.updateMobileSantriBadge();
         this.renderCart();
       },
 
@@ -1266,9 +1386,9 @@
         qrContainer.innerHTML = "";
         new QRCode(qrContainer, {
           text: String(user.ID_Santri),
-          width: 150,
-          height: 150,
-          colorDark: "#064e3b",
+          width: 78,
+          height: 78,
+          colorDark: "#1e3a8a",
           colorLight: "#ffffff",
           correctLevel: QRCode.CorrectLevel.H
         });
@@ -1305,33 +1425,46 @@
         document.getElementById("bulk-qr-count").innerText = targets.length;
 
         container.innerHTML = targets.map((u, idx) => `
-          <div class="qr-bulk-item bg-gradient-to-br from-emerald-700 to-teal-800 text-white rounded-2xl p-4 border-2 border-emerald-600 flex items-center gap-4 shadow-sm">
-            <div class="bg-white p-2 rounded-xl shrink-0">
-              <div id="bulk-qr-canvas-${idx}"></div>
-            </div>
-            <div class="min-w-0 flex-1">
-              <p class="text-[9px] uppercase tracking-widest text-emerald-200 font-bold">Kartu Jajan Digital</p>
-              <h4 class="font-bold text-xs text-emerald-100 truncate">${kantinName}</h4>
-              <div class="mt-1.5">
-                <span class="text-[11px] font-mono font-bold bg-white/20 px-2 py-0.5 rounded">${u.ID_Santri}</span>
-                <h5 class="font-extrabold text-base leading-tight mt-1 truncate">${u.Nama}</h5>
-                <p class="text-xs text-emerald-100">Kelas ${u.Kelas}</p>
+          <div class="qr-bulk-item id-card-frame bg-gradient-to-br from-blue-700 via-blue-600 to-sky-500 text-white border border-blue-400/60 shadow-md flex flex-col justify-between p-3">
+            <div class="relative z-10 flex items-center justify-between border-b border-white/25 pb-1.5">
+              <div class="min-w-0">
+                <p class="text-[7px] uppercase tracking-[0.16em] text-blue-100 font-bold leading-none">Kartu Jajan Cashless</p>
+                <h4 class="font-extrabold text-[10px] text-white truncate mt-0.5 leading-tight">${kantinName}</h4>
               </div>
+              <span class="text-[9px] font-mono font-extrabold bg-white text-blue-800 px-2 py-0.5 rounded-md shrink-0">${u.ID_Santri}</span>
+            </div>
+
+            <div class="relative z-10 flex items-center justify-between gap-2.5 my-auto pt-1">
+              <div class="min-w-0 flex-1 space-y-1">
+                <p class="text-[8px] uppercase tracking-wider text-blue-100 font-semibold">Nama Murid</p>
+                <h5 class="font-extrabold text-[13px] leading-snug text-white break-words line-clamp-2">${u.Nama}</h5>
+                <div class="inline-block bg-blue-950/35 border border-white/20 rounded-md px-2 py-0.5 mt-0.5">
+                  <p class="text-[9px] font-bold text-sky-100 leading-none">Kelas ${u.Kelas}</p>
+                </div>
+              </div>
+              <div class="bg-white p-1.5 rounded-lg shadow-md shrink-0">
+                <div id="bulk-qr-canvas-${idx}"></div>
+              </div>
+            </div>
+
+            <div class="relative z-10 flex items-center justify-between text-[7px] text-blue-100/90 pt-1 border-t border-white/15">
+              <span>Scan QR di Kasir Kantin</span>
+              <span class="font-semibold">ID CARD • v0.2</span>
             </div>
           </div>
         `).join("");
 
         document.getElementById("bulk-qr-modal").classList.remove("hidden");
 
-        // Render seluruh QR Code ke masing-masing kartu
+        // Render seluruh QR Code ke masing-masing ID Card
         targets.forEach((u, idx) => {
           const el = document.getElementById(`bulk-qr-canvas-${idx}`);
           if (el) {
             new QRCode(el, {
               text: String(u.ID_Santri),
-              width: 96,
-              height: 96,
-              colorDark: "#064e3b",
+              width: 72,
+              height: 72,
+              colorDark: "#1e3a8a",
               colorLight: "#ffffff",
               correctLevel: QRCode.CorrectLevel.H
             });
