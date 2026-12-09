@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kantin Arabi Cashless v0.2</title>
+  <title>Jajan Cashless — Kantin Arabi</title>
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- QR Scanner Library -->
-  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-  <!-- QR Generator Library (Untuk Kartu Jajan Siswa) -->
+  <!-- HTML5 QR Code Scanner -->
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <!-- QR Code Generator (Untuk Kartu Jajan Siswa) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
     body {
@@ -19,130 +21,138 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    /* Tombol taktil yang nyaman di mata & sentuhan jari */
+    .btn-tactile {
+      transition: transform 0.14s ease, box-shadow 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .btn-tactile:active:not(:disabled) {
+      transform: scale(0.975);
+    }
+
+    /* Scrollbar halus agar katalog & keranjang tidak terlihat menumpuk */
+    .soft-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .soft-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .soft-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+
     /* Standar Ukuran Kartu Identitas (ID Card CR80: 85.6mm x 54mm) */
-    .id-card-frame {
+    .id-card-cr80 {
       width: 85.6mm;
       height: 54mm;
-      border-radius: 3.2mm;
-      position: relative;
-      overflow: hidden;
+      box-sizing: border-box;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
 
     @media print {
-      @page {
-        size: A4 portrait;
-        margin: 8mm;
-      }
       body * {
-        visibility: hidden;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
+        visibility: hidden !important;
       }
-      body.print-single #qr-card-printable,
-      body.print-single #qr-card-printable * {
-        visibility: visible;
+      #print-area, #print-area * {
+        visibility: visible !important;
       }
-      body.print-single #qr-card-printable {
-        position: fixed;
-        left: 50%;
-        top: 50%;
-        transform: translate(-50%, -50%);
-        box-shadow: none !important;
-        margin: 0 !important;
-      }
-      body.print-bulk #bulk-qr-printable-area,
-      body.print-bulk #bulk-qr-printable-area * {
-        visibility: visible;
-      }
-      body.print-bulk #bulk-qr-printable-area {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
+      #print-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
         background: white !important;
-        padding: 0 !important;
-        display: grid !important;
-        grid-template-columns: repeat(2, 85.6mm) !important;
-        gap: 6mm !important;
-        justify-content: center !important;
+        padding: 6mm !important;
+        margin: 0 !important;
+        z-index: 99999 !important;
       }
-      .qr-bulk-item {
+      .no-print {
+        display: none !important;
+      }
+      .print-card-item {
         break-inside: avoid;
         page-break-inside: avoid;
-        box-shadow: none !important;
       }
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col pb-24 lg:pb-0">
+<body class="bg-slate-100/80 text-slate-800 min-h-screen flex flex-col pb-20 lg:pb-0">
 
-  <!-- TOP NAVBAR -->
-  <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
-      <div class="flex items-center gap-2.5">
-        <div class="bg-white/20 p-2 rounded-xl">
-          <i data-lucide="wallet" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+  <!-- TOAST NOTIFICATION (Pengganti alert() yang ramah HP) -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP NAVIGATION BAR -->
+  <!-- ===================================================================== -->
+  <header class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-3.5 sm:px-6 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="bg-white/15 backdrop-blur-xs border border-white/20 p-2 rounded-xl shrink-0">
+          <i data-lucide="wallet" class="w-5 h-5 text-white"></i>
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 id="header-kantin-name" class="font-bold text-base sm:text-lg leading-tight">Kantin Arabi Cashless</h1>
-            <span class="text-[10px] sm:text-[11px] font-semibold bg-emerald-900/60 px-2 py-0.5 rounded-full border border-emerald-400/30">v0.2.7</span>
+        <div class="min-w-0">
+          <h1 id="header-kantin-name" class="font-extrabold text-base sm:text-lg leading-tight truncate tracking-tight">Kantin Arabi Cashless</h1>
+          <div class="flex items-center gap-1.5 text-[11px] text-emerald-100/90">
+            <span id="conn-dot" class="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0"></span>
+            <span id="conn-status-text" class="truncate">Menghubungkan...</span>
           </div>
-          <p id="sync-status-text" class="text-[11px] sm:text-xs text-emerald-100 flex items-center gap-1.5">
-            <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
-            Menunggu koneksi API...
-          </p>
         </div>
       </div>
 
-      <!-- NAVIGATION TABS (Mobile Friendly) -->
-      <nav class="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-1 bg-emerald-800/70 p-1 rounded-xl">
-        <button type="button" onclick="App.switchTab('kasir')" id="nav-kasir" class="nav-btn flex-1 sm:flex-initial justify-center px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-emerald-800 shadow-sm">
-          <i data-lucide="store" class="w-4 h-4"></i> Kasir
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="App.syncData(true)" title="Sinkronkan Sekarang" class="btn-tactile bg-white/15 hover:bg-white/25 border border-white/15 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+          <i data-lucide="refresh-cw" id="sync-icon" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Live Sync</span>
         </button>
-        <button type="button" onclick="App.switchTab('bendahara')" id="nav-bendahara" class="nav-btn flex-1 sm:flex-initial justify-center px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-emerald-100 hover:bg-emerald-700/60 transition flex items-center gap-1.5">
-          <i data-lucide="landmark" class="w-4 h-4"></i> Admin
-        </button>
-        <button type="button" onclick="App.switchTab('wali')" id="nav-wali" class="nav-btn flex-1 sm:flex-initial justify-center px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-emerald-100 hover:bg-emerald-700/60 transition flex items-center gap-1.5">
-          <i data-lucide="user-check" class="w-4 h-4"></i> Wali
-        </button>
-        <button type="button" onclick="App.openSettingsModal()" title="Pengaturan API" class="p-2 rounded-lg text-emerald-100 hover:bg-emerald-700/60 transition">
+        <button type="button" onclick="App.openSettingsModal()" title="Pengaturan API" class="btn-tactile bg-white/15 hover:bg-white/25 border border-white/15 p-2 rounded-xl">
           <i data-lucide="settings" class="w-4 h-4"></i>
         </button>
-      </nav>
+      </div>
     </div>
+
+    <!-- ROLE SWITCHER TABS -->
+    <nav class="bg-emerald-950/35 border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 grid grid-cols-3 gap-1.5 py-1.5">
+        <button type="button" onclick="App.switchTab('kasir')" id="nav-kasir" class="tab-btn btn-tactile py-2 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 bg-white text-emerald-800 shadow-xs">
+          <i data-lucide="shopping-bag" class="w-4 h-4 shrink-0"></i> <span>Kasir</span>
+        </button>
+        <button type="button" onclick="App.switchTab('bendahara')" id="nav-bendahara" class="tab-btn btn-tactile py-2 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 text-emerald-100 hover:bg-white/10">
+          <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i> <span>Admin & Murid</span>
+        </button>
+        <button type="button" onclick="App.switchTab('wali')" id="nav-wali" class="tab-btn btn-tactile py-2 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 text-emerald-100 hover:bg-white/10">
+          <i data-lucide="user-check" class="w-4 h-4 shrink-0"></i> <span>Cek Wali</span>
+        </button>
+      </div>
+    </nav>
   </header>
 
-  <!-- SYNC WARNING BANNER -->
-  <div id="version-warning" class="hidden bg-amber-500 text-white px-4 py-2 text-center text-sm font-semibold">
-    ⚠️ Peringatan Sinkronisasi: Versi Frontend (0.2.0) berbeda dengan Backend Apps Script (<span id="backend-ver-label"></span>). Harap perbarui keduanya agar tidak terjadi error!
-  </div>
-
-  <!-- MAIN CONTENT -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6">
-
-    <!-- TOAST NOTIFICATION -->
-    <div id="toast-box" class="hidden fixed top-16 inset-x-3 sm:inset-x-auto sm:right-4 sm:w-96 z-50 p-3.5 rounded-2xl shadow-xl text-sm font-semibold flex items-start gap-2.5 transition-all"></div>
+  <!-- ===================================================================== -->
+  <!-- MAIN WORKSPACE -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-6">
 
     <!-- =================================================================== -->
-    <!-- TAB 1: MODUL KASIR (POS KOMBINASI: MOBILE-FIRST & AUTO REAR CAMERA) -->
+    <!-- TAB 1: MODUL KASIR (ALUR 3 LANGKAH JELAS & TOMBOL NYAMAN) -->
     <!-- =================================================================== -->
-    <section id="tab-kasir" class="tab-section flex flex-col lg:grid lg:grid-cols-12 gap-4 sm:gap-6">
-      
-      <!-- IDENTIFIKASI SANTRI (Paling atas di HP, Kanan atas di Desktop) -->
-      <div class="order-1 lg:order-2 lg:col-span-5 space-y-4">
-        <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3.5">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <h2 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
-              <i data-lucide="user-check" class="w-5 h-5 text-emerald-600"></i> 1. Identitas Murid
-            </h2>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="App.syncData(true)" class="text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+    <section id="tab-kasir" class="tab-section flex flex-col lg:grid lg:grid-cols-12 gap-4 sm:gap-6 items-start">
+
+      <!-- LANGKAH 1 & LANGKAH 3 (Paling atas di HP, Kolom Kanan di Desktop) -->
+      <div class="order-1 lg:order-2 lg:col-span-5 w-full space-y-4">
+
+        <!-- LANGKAH 1: PILIH / SCAN MURID -->
+        <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/90 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center shadow-xs">1</span>
+              <h2 class="font-bold text-slate-800 text-sm sm:text-base">Pilih / Scan Murid</h2>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="App.syncData(true)" class="btn-tactile text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/70 px-2.5 py-1.5 rounded-xl flex items-center gap-1">
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync
               </button>
-              <button type="button" onclick="Kasir.resetCart()" class="text-xs text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg font-semibold">Reset</button>
+              <button type="button" onclick="Kasir.resetCart()" class="btn-tactile text-xs font-semibold text-rose-600 bg-rose-50/80 hover:bg-rose-100 border border-rose-200/70 px-2.5 py-1.5 rounded-xl">Reset</button>
             </div>
           </div>
 
@@ -150,12 +160,12 @@
           <div class="space-y-2">
             <div class="flex gap-2">
               <div class="relative flex-1 min-w-0">
-                <input type="text" id="kasir-search-santri" oninput="Kasir.searchSantri()" placeholder="Ketik ID (S001) atau Nama..." class="w-full text-sm border border-slate-300 rounded-xl pl-3 pr-8 py-3 sm:py-2.5 focus:outline-none focus:border-emerald-500">
-                <button type="button" id="btn-clear-santri" onclick="Kasir.clearSantriSearch()" title="Hapus pencarian" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1">
+                <input type="text" id="kasir-search-santri" oninput="Kasir.searchSantri()" placeholder="Ketik ID (S001) atau Nama..." class="w-full text-sm bg-slate-50/70 border border-slate-200 rounded-xl pl-3.5 pr-8 py-2.5 text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition">
+                <button type="button" id="btn-clear-santri" onclick="Kasir.clearSantriSearch()" title="Hapus pencarian" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 rounded-lg">
                   <i data-lucide="x-circle" class="w-4 h-4"></i>
                 </button>
               </div>
-              <button type="button" onclick="Kasir.toggleScanner()" id="btn-toggle-scan" class="bg-blue-700 hover:bg-blue-800 active:scale-95 text-white px-4 py-3 sm:py-2.5 rounded-xl flex items-center gap-1.5 text-sm font-bold shrink-0 shadow-sm">
+              <button type="button" onclick="Kasir.toggleScanner()" id="btn-toggle-scan" class="btn-tactile bg-gradient-to-b from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-4 py-2.5 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold shrink-0 shadow-sm shadow-blue-700/20 border border-blue-500/30">
                 <i data-lucide="qr-code" class="w-4 h-4"></i> Scan QR
               </button>
             </div>
@@ -165,20 +175,20 @@
               <div id="qr-reader" class="w-full"></div>
               <div class="bg-slate-900 px-3 py-2 flex items-center justify-between text-xs text-slate-300">
                 <span>Arahkan kamera ke QR Kartu Siswa</span>
-                <button type="button" onclick="Kasir.stopScanner()" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg font-bold">Tutup Kamera</button>
+                <button type="button" onclick="Kasir.stopScanner()" class="btn-tactile bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg font-bold">Tutup Kamera</button>
               </div>
             </div>
 
             <!-- Dropdown Hasil Pencarian Santri -->
-            <div id="kasir-santri-suggestions" class="hidden bg-white border border-slate-200 rounded-xl shadow-lg max-h-44 overflow-y-auto divide-y divide-slate-100"></div>
+            <div id="kasir-santri-suggestions" class="hidden bg-white border border-slate-200 rounded-xl shadow-lg max-h-44 overflow-y-auto soft-scroll divide-y divide-slate-100"></div>
           </div>
 
           <!-- Kartu Info Santri Terpilih -->
-          <div id="selected-santri-card" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3.5">
+          <div id="selected-santri-card" class="hidden bg-gradient-to-br from-emerald-50 to-teal-50/70 border border-emerald-200/90 rounded-2xl p-3.5 shadow-2xs">
             <div class="flex justify-between items-start gap-2">
               <div class="min-w-0">
-                <span id="sc-id" class="text-[11px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded">S001</span>
-                <h4 id="sc-nama" class="font-bold text-slate-900 mt-1 truncate">Ahmad Fauzi</h4>
+                <span id="sc-id" class="text-[11px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-md shadow-2xs">S001</span>
+                <h4 id="sc-nama" class="font-bold text-slate-900 mt-1.5 truncate">Ahmad Fauzi</h4>
                 <p id="sc-kelas" class="text-xs text-slate-600">Kelas 7A</p>
               </div>
               <div class="text-right shrink-0">
@@ -190,96 +200,118 @@
           </div>
         </div>
 
-        <!-- PANEL PEMBAYARAN DESKTOP -->
-        <div id="kasir-checkout-panel" class="hidden lg:block bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4 sticky top-20">
-          <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2 border-b border-slate-100 pb-2.5">
-            <i data-lucide="shopping-bag" class="w-4 h-4 text-emerald-600"></i> Rincian & Konfirmasi PIN
-          </h3>
-          <div id="cart-items-box-desktop" class="space-y-2 max-h-48 overflow-y-auto">
-            <p class="text-xs text-slate-400 text-center py-2">Keranjang masih kosong</p>
+        <!-- LANGKAH 3: KERANJANG & KONFIRMASI PIN (DESKTOP) -->
+        <div id="kasir-checkout-panel" class="hidden lg:block bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/90 space-y-4 sticky top-20">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-extrabold flex items-center justify-center">3</span>
+              <h3 class="font-bold text-slate-800 text-sm sm:text-base">Keranjang & Konfirmasi PIN</h3>
+            </div>
+            <span class="text-[11px] font-medium text-slate-400">Langkah Terakhir</span>
           </div>
-          <div class="flex items-center justify-between bg-slate-900 text-white p-4 rounded-xl">
-            <span class="text-sm font-medium text-slate-300">Total Bayar</span>
+          <div id="cart-items-box-desktop" class="space-y-2 max-h-48 overflow-y-auto soft-scroll pr-0.5">
+            <p class="text-xs text-slate-400 text-center py-4 bg-slate-50/70 rounded-xl border border-dashed border-slate-200">Keranjang masih kosong</p>
+          </div>
+          <div class="flex items-center justify-between bg-gradient-to-r from-slate-900 to-slate-800 text-white p-4 rounded-2xl shadow-inner">
+            <div>
+              <span class="text-xs font-medium text-slate-400 block">Total Tagihan</span>
+              <span class="text-[11px] text-emerald-300/80">Potong saldo otomatis</span>
+            </div>
             <span id="kasir-total-desktop" class="text-2xl font-extrabold text-emerald-400">Rp 0</span>
           </div>
           <div class="space-y-3">
             <div>
-              <label class="text-xs font-bold text-slate-500 uppercase">Masukkan PIN Santri</label>
-              <input type="password" id="kasir-pin-desktop" maxlength="6" inputmode="numeric" placeholder="••••" class="w-full mt-1 text-center tracking-[0.5em] font-bold text-lg border border-slate-300 rounded-xl py-2.5 focus:outline-none focus:border-emerald-500">
+              <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">PIN Kartu Murid</label>
+              <input type="password" id="kasir-pin-desktop" maxlength="6" inputmode="numeric" placeholder="••••" class="w-full mt-1.5 text-center tracking-[0.5em] font-bold text-lg bg-slate-50/70 border border-slate-200 rounded-xl py-2.5 focus:bg-white focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition">
             </div>
-            <button type="button" onclick="Kasir.submitCheckout('desktop')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm">
+            <button type="button" onclick="Kasir.submitCheckout('desktop')" class="btn-tactile w-full bg-gradient-to-b from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white font-bold py-3.5 rounded-xl shadow-md shadow-emerald-700/20 border border-emerald-500/30 flex items-center justify-center gap-2 text-sm">
               <i data-lucide="check-circle" class="w-5 h-5"></i> Proses Pembayaran
             </button>
           </div>
         </div>
       </div>
 
-      <!-- KIRI / TENGAH DI HP: KATALOG MENU & NOMINAL BEBAS (7 Kolom) -->
-      <div class="order-2 lg:order-1 lg:col-span-7 space-y-4">
+      <!-- LANGKAH 2: KATALOG MENU, NOMINAL BEBAS & KERANJANG HP (Kolom Kiri di Desktop) -->
+      <div class="order-2 lg:order-1 lg:col-span-7 w-full space-y-4">
+
         <!-- BAGIAN A: KATALOG MENU -->
-        <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
-            <h2 class="font-bold text-slate-800 flex items-center gap-2 text-sm sm:text-base">🍔 2. Pilih Menu Jajanan</h2>
-            <input type="text" id="search-product" oninput="Kasir.renderProducts()" placeholder="Cari jajanan..." class="w-full sm:w-52 text-sm border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500">
+        <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/90">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3.5 border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center shadow-xs">2</span>
+              <h2 class="font-bold text-slate-800 text-sm sm:text-base">Katalog Menu & Nominal</h2>
+            </div>
+            <div class="relative w-full sm:w-56">
+              <input type="text" id="search-product" oninput="Kasir.renderProducts()" placeholder="Cari menu jajanan..." class="w-full text-sm bg-slate-50/70 border border-slate-200 rounded-xl px-3.5 py-2 focus:bg-white focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition">
+            </div>
           </div>
-          <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 max-h-[340px] overflow-y-auto pr-0.5">
+          <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 max-h-[340px] overflow-y-auto soft-scroll pr-0.5">
             <!-- Diisi otomatis via JS -->
           </div>
         </div>
 
-        <!-- BAGIAN B: TAMBAH NOMINAL BEBAS KE KERANJANG -->
-        <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+        <!-- BAGIAN B: INPUT NOMINAL BEBAS -->
+        <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/90 space-y-3">
           <div class="flex items-center justify-between">
-            <h2 class="font-bold text-slate-800 text-sm flex items-center gap-2">🔢 Tambah Nominal Bebas / Non-Menu</h2>
-            <button type="button" onclick="Kasir.clearManualInput()" class="text-[11px] font-semibold text-slate-400 hover:text-rose-600">Bersihkan</button>
+            <div>
+              <h2 class="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
+                <i data-lucide="plus-circle" class="w-4 h-4 text-blue-600"></i> Input Nominal Bebas (Non-Menu)
+              </h2>
+              <p class="text-[11px] text-slate-400">Bisa digabung dengan menu katalog di atas dalam 1 transaksi.</p>
+            </div>
+            <button type="button" onclick="Kasir.clearManualInput()" class="btn-tactile text-[11px] font-semibold text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-2.5 py-1 rounded-lg">Bersihkan</button>
           </div>
           <div class="grid grid-cols-12 gap-2">
             <div class="col-span-6 sm:col-span-5">
-              <input type="number" inputmode="numeric" id="manual-nominal-input" placeholder="Nominal (Rp)..." class="w-full text-base font-extrabold text-blue-700 bg-blue-50/40 border border-blue-200 rounded-xl px-3 py-3 sm:py-2.5 focus:outline-none focus:border-blue-500">
+              <input type="number" inputmode="numeric" id="manual-nominal-input" placeholder="Nominal (Rp)..." class="w-full text-sm sm:text-base font-extrabold text-blue-700 bg-blue-50/50 border border-blue-200/90 rounded-xl px-3 py-2.5 focus:bg-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition">
             </div>
             <div class="col-span-6 sm:col-span-4">
-              <input type="text" id="manual-note-input" placeholder="Ket: Gorengan..." class="w-full text-sm border border-slate-200 rounded-xl px-3 py-3 sm:py-2.5 focus:outline-none focus:border-blue-500">
+              <input type="text" id="manual-note-input" placeholder="Ket: Gorengan..." class="w-full text-sm bg-slate-50/70 border border-slate-200 rounded-xl px-3 py-2.5 focus:bg-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition">
             </div>
             <div class="col-span-12 sm:col-span-3">
-              <button type="button" onclick="Kasir.addManualToCart()" class="w-full h-full bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-bold rounded-xl text-xs py-3 sm:py-2.5 px-3 transition">
-                + Tambah ke Keranjang
+              <button type="button" onclick="Kasir.addManualToCart()" class="btn-tactile w-full h-full bg-gradient-to-b from-slate-800 to-slate-900 hover:from-slate-900 hover:to-black text-white font-bold rounded-xl text-xs py-2.5 px-3 shadow-xs">
+                + Ke Keranjang
               </button>
             </div>
           </div>
           <!-- Tombol Cepat Nominal -->
-          <div class="grid grid-cols-4 gap-2 pt-1">
-            <button type="button" onclick="Kasir.addQuickManual(1000)" class="py-2.5 sm:py-1.5 bg-blue-50 hover:bg-blue-100 active:bg-blue-200 text-blue-800 font-bold rounded-xl text-xs">+1.000</button>
-            <button type="button" onclick="Kasir.addQuickManual(2000)" class="py-2.5 sm:py-1.5 bg-blue-50 hover:bg-blue-100 active:bg-blue-200 text-blue-800 font-bold rounded-xl text-xs">+2.000</button>
-            <button type="button" onclick="Kasir.addQuickManual(5000)" class="py-2.5 sm:py-1.5 bg-blue-50 hover:bg-blue-100 active:bg-blue-200 text-blue-800 font-bold rounded-xl text-xs">+5.000</button>
-            <button type="button" onclick="Kasir.addQuickManual(10000)" class="py-2.5 sm:py-1.5 bg-blue-50 hover:bg-blue-100 active:bg-blue-200 text-blue-800 font-bold rounded-xl text-xs">+10.000</button>
+          <div class="grid grid-cols-4 gap-2 pt-0.5">
+            <button type="button" onclick="Kasir.addQuickManual(1000)" class="btn-tactile py-2 bg-blue-50/90 hover:bg-blue-100 text-blue-800 border border-blue-200/60 font-bold rounded-xl text-xs">+1.000</button>
+            <button type="button" onclick="Kasir.addQuickManual(2000)" class="btn-tactile py-2 bg-blue-50/90 hover:bg-blue-100 text-blue-800 border border-blue-200/60 font-bold rounded-xl text-xs">+2.000</button>
+            <button type="button" onclick="Kasir.addQuickManual(5000)" class="btn-tactile py-2 bg-blue-50/90 hover:bg-blue-100 text-blue-800 border border-blue-200/60 font-bold rounded-xl text-xs">+5.000</button>
+            <button type="button" onclick="Kasir.addQuickManual(10000)" class="btn-tactile py-2 bg-blue-50/90 hover:bg-blue-100 text-blue-800 border border-blue-200/60 font-bold rounded-xl text-xs">+10.000</button>
           </div>
         </div>
 
-        <!-- PANEL PEMBAYARAN KHUSUS HP -->
-        <div id="kasir-checkout-mobile" class="lg:hidden bg-white p-4 rounded-2xl shadow-sm border-2 border-emerald-500/30 space-y-3.5 scroll-mt-20">
-          <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2 border-b border-slate-100 pb-2">
-            <i data-lucide="shopping-bag" class="w-4 h-4 text-emerald-600"></i> 3. Keranjang & Konfirmasi PIN
-          </h3>
-          <div id="cart-items-box-mobile" class="space-y-2 max-h-48 overflow-y-auto">
-            <p class="text-xs text-slate-400 text-center py-2">Keranjang masih kosong</p>
+        <!-- LANGKAH 3: KERANJANG & KONFIRMASI PIN (KHUSUS HP) -->
+        <div id="kasir-checkout-mobile" class="lg:hidden bg-white p-4 rounded-2xl shadow-sm border border-emerald-300/80 ring-2 ring-emerald-500/10 space-y-3.5 scroll-mt-20">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-slate-800 text-white text-xs font-extrabold flex items-center justify-center">3</span>
+              <h3 class="font-bold text-slate-800 text-sm">Keranjang & Konfirmasi PIN</h3>
+            </div>
+            <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Pembayaran</span>
           </div>
-          <div class="flex items-center justify-between bg-slate-900 text-white p-3.5 rounded-xl">
+          <div id="cart-items-box-mobile" class="space-y-2 max-h-48 overflow-y-auto soft-scroll">
+            <p class="text-xs text-slate-400 text-center py-3 bg-slate-50/70 rounded-xl border border-dashed border-slate-200">Keranjang masih kosong</p>
+          </div>
+          <div class="flex items-center justify-between bg-gradient-to-r from-slate-900 to-slate-800 text-white p-3.5 rounded-xl shadow-inner">
             <span class="text-xs font-medium text-slate-300">Total Bayar</span>
             <span id="kasir-total-mobile" class="text-xl font-extrabold text-emerald-400">Rp 0</span>
           </div>
           <div class="space-y-2.5">
             <div>
-              <label class="text-xs font-bold text-slate-500 uppercase">Masukkan PIN Santri</label>
-              <input type="password" id="kasir-pin-mobile" maxlength="6" inputmode="numeric" placeholder="••••" class="w-full mt-1 text-center tracking-[0.5em] font-bold text-xl border border-slate-300 rounded-xl py-3 focus:outline-none focus:border-emerald-500">
+              <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">PIN Kartu Murid</label>
+              <input type="password" id="kasir-pin-mobile" maxlength="6" inputmode="numeric" placeholder="••••" class="w-full mt-1 text-center tracking-[0.5em] font-bold text-xl bg-slate-50/70 border border-slate-200 rounded-xl py-2.5 focus:bg-white focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition">
             </div>
-            <button type="button" onclick="Kasir.submitCheckout('mobile')" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold py-4 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-base">
+            <button type="button" onclick="Kasir.submitCheckout('mobile')" class="btn-tactile w-full bg-gradient-to-b from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white font-bold py-3.5 rounded-xl shadow-md shadow-emerald-700/20 border border-emerald-500/30 flex items-center justify-center gap-2 text-sm sm:text-base">
               <i data-lucide="check-circle" class="w-5 h-5"></i> Proses Pembayaran
             </button>
           </div>
         </div>
 
-        <!-- Riwayat 5 Transaksi Terakhir Kasir -->
-        <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200">
+        <!-- Riwayat Transaksi Terakhir Kasir -->
+        <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/90">
           <h3 class="font-bold text-sm text-slate-700 mb-3 flex items-center gap-2">
             <i data-lucide="history" class="w-4 h-4 text-emerald-600"></i> Transaksi Terbaru
           </h3>
@@ -291,251 +323,288 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- TAB 2: MODUL BENDAHARA & ADMIN                                      -->
+    <!-- TAB 2: MODUL BENDAHARA, MURID TERDAFTAR, QR MASSAL & MUTASI -->
     <!-- =================================================================== -->
-    <section id="tab-bendahara" class="tab-section hidden space-y-6">
-      
-      <!-- Lock Screen Bendahara -->
-      <div id="bendahara-lock" class="max-w-md mx-auto bg-white p-8 rounded-2xl shadow-sm border border-slate-200 text-center space-y-4 my-8">
-        <div class="w-14 h-14 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto">
-          <i data-lucide="lock" class="w-7 h-7"></i>
+    <section id="tab-bendahara" class="tab-section space-y-5" style="display: none;">
+
+      <!-- Lock Screen PIN Admin -->
+      <div id="admin-lock-screen" class="max-w-md mx-auto bg-white p-6 rounded-2xl shadow-sm border border-slate-200 text-center space-y-4 mt-4">
+        <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto">
+          <i data-lucide="lock" class="w-6 h-6"></i>
         </div>
-        <h2 class="text-xl font-bold text-slate-800">Akses Bendahara & Admin</h2>
-        <p class="text-sm text-slate-500">Masukkan PIN Admin untuk mengelola Top-Up, Pencairan Dana Kantin, dan Data Master.</p>
-        <input type="password" id="admin-pin-input" maxlength="6" inputmode="numeric" placeholder="••••••" class="w-full text-center tracking-[0.5em] text-xl font-bold border border-slate-300 rounded-xl py-3">
-        <button type="button" onclick="Bendahara.unlock()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition">Buka Dashboard</button>
+        <div>
+          <h2 class="font-bold text-lg text-slate-800">Akses Bendahara & Admin</h2>
+          <p class="text-xs text-slate-500 mt-1">Masukkan PIN Admin untuk mengelola saldo, daftar murid, cetak kartu QR, & pencairan.</p>
+        </div>
+        <input type="password" id="admin-pin-input" maxlength="8" inputmode="numeric" placeholder="PIN Admin (Default: 123456)" class="w-full text-center tracking-widest font-bold text-lg border border-slate-300 rounded-xl py-2.5 focus:outline-none focus:border-emerald-500">
+        <button type="button" onclick="Bendahara.unlock()" class="btn-tactile w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-sm">Buka Dashboard Admin</button>
       </div>
 
-      <!-- Konten Dashboard Bendahara -->
-      <div id="bendahara-content" class="hidden space-y-6">
-        
+      <!-- Konten Dashboard Bendahara (Terbuka setelah PIN valid) -->
+      <div id="admin-dashboard-content" class="space-y-5" style="display: none;">
+
         <!-- 4 Kartu Ringkasan Keuangan -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-            <span class="text-xs font-bold text-slate-400 uppercase">Hak Kantin (Belum Cair)</span>
-            <h3 id="stat-hak-kantin" class="text-2xl font-extrabold text-amber-600 mt-1">Rp 0</h3>
-            <p class="text-xs text-slate-500 mt-1">Siap ditarik petugas kantin</p>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border border-slate-200">
+            <span class="text-[11px] font-semibold text-slate-500">Saldo Mengendap Murid</span>
+            <p id="stat-saldo-santri" class="text-base sm:text-xl font-extrabold text-slate-800 mt-1">Rp 0</p>
+            <span class="text-[10px] text-slate-400">Total dompet aktif</span>
           </div>
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-            <span class="text-xs font-bold text-slate-400 uppercase">Omzet Jajan Hari Ini</span>
-            <h3 id="stat-jajan-today" class="text-2xl font-extrabold text-emerald-600 mt-1">Rp 0</h3>
-            <p class="text-xs text-slate-500 mt-1">Transaksi belanja santri hari ini</p>
+          <div class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border border-slate-200">
+            <span class="text-[11px] font-semibold text-slate-500">Omzet Jajan Hari Ini</span>
+            <p id="stat-jajan-today" class="text-base sm:text-xl font-extrabold text-emerald-600 mt-1">Rp 0</p>
+            <span class="text-[10px] text-slate-400">Transaksi masuk hari ini</span>
           </div>
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-            <span class="text-xs font-bold text-slate-400 uppercase">Total Saldo Santri</span>
-            <h3 id="stat-saldo-santri" class="text-2xl font-extrabold text-slate-800 mt-1">Rp 0</h3>
-            <p class="text-xs text-slate-500 mt-1">Sisa deposit di seluruh kartu</p>
+          <div class="bg-amber-50 p-3.5 sm:p-4 rounded-2xl shadow-sm border border-amber-200">
+            <span class="text-[11px] font-bold text-amber-800">Hak Kantin Belum Cair</span>
+            <p id="stat-hak-kantin" class="text-base sm:text-xl font-extrabold text-amber-700 mt-1">Rp 0</p>
+            <span class="text-[10px] text-amber-700/80">Siap dicairkan ke kantin</span>
           </div>
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-            <span class="text-xs font-bold text-slate-400 uppercase">Total Sudah Dicairkan</span>
-            <h3 id="stat-total-settled" class="text-2xl font-extrabold text-blue-600 mt-1">Rp 0</h3>
-            <p class="text-xs text-slate-500 mt-1">Akumulasi setoran ke kantin</p>
-          </div>
-        </div>
-
-        <!-- Sub-Navigasi Bendahara -->
-        <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
-          <button type="button" onclick="Bendahara.switchSubTab('topup')" id="subbtn-topup" class="sub-nav-btn bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-semibold">➕ Top-Up & Mutasi Jelas</button>
-          <button type="button" onclick="Bendahara.switchSubTab('settlement')" id="subbtn-settlement" class="sub-nav-btn bg-white text-slate-600 border border-slate-200 px-4 py-2 rounded-xl text-sm font-semibold">💸 Pencairan Dana Kantin</button>
-          <button type="button" onclick="Bendahara.switchSubTab('master')" id="subbtn-master" class="sub-nav-btn bg-white text-slate-600 border border-slate-200 px-4 py-2 rounded-xl text-sm font-semibold">👨‍🎓 Murid Terdaftar, QR & Menu</button>
-        </div>
-
-        <!-- SUB-TAB A: TOP-UP SALDO & MUTASI LENGKAP -->
-        <div id="subtab-topup" class="bendahara-subtab grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 h-fit">
-            <h3 class="font-bold text-lg text-slate-800">Form Top-Up Saldo</h3>
-            <div>
-              <label class="text-xs font-bold text-slate-500 uppercase">Pilih Murid / Santri</label>
-              <select id="topup-santri-select" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2.5 bg-white"></select>
-            </div>
-            <div>
-              <label class="text-xs font-bold text-slate-500 uppercase">Nominal Top-Up (Rp)</label>
-              <input type="number" id="topup-nominal" placeholder="Contoh: 50000" class="w-full mt-1 text-lg font-bold border border-slate-300 rounded-xl px-3 py-2.5">
-            </div>
-            <div>
-              <label class="text-xs font-bold text-slate-500 uppercase">Metode Pembayaran</label>
-              <select id="topup-metode" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2.5 bg-white">
-                <option value="Tunai">Tunai (Cash)</option>
-                <option value="Transfer Bank">Transfer Wali Santri</option>
-              </select>
-            </div>
-            <button type="button" onclick="Bendahara.submitTopup()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition">Simpan Top-Up</button>
-          </div>
-          <div class="lg:col-span-8 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="font-bold text-lg text-slate-800">Log Mutasi Keuangan</h3>
-              <div class="flex flex-wrap gap-2">
-                <input type="text" id="filter-mutasi-search" oninput="Bendahara.renderMutasi()" placeholder="Cari nama/ID..." class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5">
-                <select id="filter-mutasi-tipe" onchange="Bendahara.renderMutasi()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-semibold">
-                  <option value="ALL">Semua Mutasi</option>
-                  <option value="JAJAN">Belanja / Jajan (-)</option>
-                  <option value="TOPUP">Isi Saldo / Top-Up (+)</option>
-                </select>
-              </div>
-            </div>
-            <div id="bendahara-trx-log" class="divide-y divide-slate-100 max-h-[440px] overflow-y-auto text-sm"></div>
+          <div class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border border-slate-200">
+            <span class="text-[11px] font-semibold text-slate-500">Total Sudah Dicairkan</span>
+            <p id="stat-settled" class="text-base sm:text-xl font-extrabold text-blue-600 mt-1">Rp 0</p>
+            <span class="text-[10px] text-slate-400">Akumulasi settlement</span>
           </div>
         </div>
 
-        <!-- SUB-TAB B: PENCAIRAN / SETTLEMENT KE PETUGAS KANTIN -->
-        <div id="subtab-settlement" class="bendahara-subtab hidden grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-            <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-xl">
-              <span class="text-xs text-amber-800 font-semibold block">Dana Belanja Kantin Tersedia:</span>
-              <span id="settle-available-display" class="text-xl font-extrabold text-amber-700">Rp 0</span>
-            </div>
-            <h3 class="font-bold text-lg text-slate-800">Penarikan / Pencairan ke Kantin</h3>
-            <div>
-              <label class="text-xs font-bold text-slate-500 uppercase">Nominal Dicairkan (Rp)</label>
-              <input type="number" id="settle-nominal" placeholder="Masukkan nominal..." class="w-full mt-1 text-lg font-bold border border-slate-300 rounded-xl px-3 py-2.5">
-            </div>
-            <div>
-              <label class="text-xs font-bold text-slate-500 uppercase">Nama Petugas Kantin (Penerima)</label>
-              <input type="text" id="settle-penerima" placeholder="Misal: Ibu Fatimah" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2.5">
-            </div>
-            <div>
-              <label class="text-xs font-bold text-slate-500 uppercase">Metode Penyerahan</label>
-              <select id="settle-metode" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2.5 bg-white">
-                <option value="Tunai">Tunai (Serah Terima Langsung)</option>
-                <option value="Transfer Rekening Kantin">Transfer Rekening Kantin</option>
-              </select>
-            </div>
-            <div>
-              <label class="text-xs font-bold text-slate-500 uppercase">Catatan / Keterangan</label>
-              <input type="text" id="settle-catatan" placeholder="Misal: Pencairan omzet pekan ke-1" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2.5">
-            </div>
-            <button type="button" onclick="Bendahara.submitSettlement()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl transition">Cairkan Dana ke Kantin</button>
-          </div>
-          <div class="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-            <h3 class="font-bold text-lg text-slate-800 mb-3">Riwayat Pencairan Dana Kantin</h3>
-            <div id="settlement-history-list" class="divide-y divide-slate-100 max-h-96 overflow-y-auto text-sm"></div>
-          </div>
+        <!-- Sub-Menu Bendahara (Scrollable horizontal di HP) -->
+        <div class="flex gap-2 overflow-x-auto pb-1">
+          <button type="button" onclick="Bendahara.switchSubTab('topup')" id="subtab-btn-topup" class="admin-sub-btn btn-tactile px-3.5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white shrink-0">1. Top-Up Saldo</button>
+          <button type="button" onclick="Bendahara.switchSubTab('master')" id="subtab-btn-master" class="admin-sub-btn btn-tactile px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 shrink-0">2. Murid, Kartu QR & Menu</button>
+          <button type="button" onclick="Bendahara.switchSubTab('mutasi')" id="subtab-btn-mutasi" class="admin-sub-btn btn-tactile px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 shrink-0">3. Riwayat Mutasi</button>
+          <button type="button" onclick="Bendahara.switchSubTab('settlement')" id="subtab-btn-settlement" class="admin-sub-btn btn-tactile px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 shrink-0">4. Pencairan Kantin</button>
         </div>
 
-        <!-- SUB-TAB C: DAFTAR MURID TERDAFTAR, QR KARTU & MENU -->
-        <div id="subtab-master" class="bendahara-subtab hidden space-y-6">
-          
-          <!-- DAFTAR MURID TERDAFTAR + QR CODE (TUNGGAL & MASSAL) -->
-          <div class="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- SUB-TAB 1: TOP-UP SALDO -->
+        <div id="admin-sub-topup" class="admin-sub-panel grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-5 bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+            <h3 class="font-bold text-slate-800 flex items-center gap-2 text-sm sm:text-base">
+              <i data-lucide="plus-circle" class="w-5 h-5 text-emerald-600"></i> Isi Saldo (Top-Up) Murid
+            </h3>
+            <div class="space-y-3">
               <div>
-                <h3 class="font-bold text-lg text-slate-800">Daftar Murid Terdaftar (<span id="total-murid-count">0</span>)</h3>
-                <p class="text-xs text-slate-500">Cetak satuan lewat tombol <strong>Kartu QR</strong> atau cetak sekaligus secara massal.</p>
+                <label class="text-xs font-semibold text-slate-600">Pilih Murid</label>
+                <select id="topup-santri-select" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2.5 bg-white"></select>
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-600">Nominal Top-Up (Rp)</label>
+                <input type="number" inputmode="numeric" id="topup-nominal" placeholder="Contoh: 50000" class="w-full mt-1 text-base font-bold border border-slate-300 rounded-xl px-3 py-2.5">
+                <div class="grid grid-cols-3 gap-2 mt-2">
+                  <button type="button" onclick="document.getElementById('topup-nominal').value=20000" class="btn-tactile text-xs bg-slate-100 hover:bg-slate-200 py-2 rounded-xl font-bold">+20rb</button>
+                  <button type="button" onclick="document.getElementById('topup-nominal').value=50000" class="btn-tactile text-xs bg-slate-100 hover:bg-slate-200 py-2 rounded-xl font-bold">+50rb</button>
+                  <button type="button" onclick="document.getElementById('topup-nominal').value=100000" class="btn-tactile text-xs bg-slate-100 hover:bg-slate-200 py-2 rounded-xl font-bold">+100rb</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="text-xs font-semibold text-slate-600">Metode Setor</label>
+                  <select id="topup-metode" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2 bg-white">
+                    <option value="Tunai">Tunai</option>
+                    <option value="Transfer Bank">Transfer</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-xs font-semibold text-slate-600">Petugas</label>
+                  <input type="text" id="topup-petugas" value="Bendahara" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2">
+                </div>
+              </div>
+              <button type="button" onclick="Bendahara.submitTopup()" class="btn-tactile w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-sm">
+                Simpan & Tambah Saldo
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200">
+            <h3 class="font-bold text-slate-800 mb-3 text-sm sm:text-base">Log Top-Up & Transaksi Terbaru</h3>
+            <div id="admin-trx-table" class="overflow-x-auto"></div>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 2: DAFTAR MURID TERDAFTAR, CETAK KARTU QR (SATUAN & MASSAL) & MENU -->
+        <div id="admin-sub-master" class="admin-sub-panel space-y-5" style="display: none;">
+
+          <!-- TABEL DAFTAR SELURUH MURID TERDAFTAR + CETAK QR MASSAL -->
+          <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-slate-800 flex items-center gap-2 text-sm sm:text-base">
+                  <i data-lucide="users" class="w-5 h-5 text-blue-600"></i> Daftar Murid Terdaftar (<span id="total-murid-count">0</span> Siswa)
+                </h3>
+                <p class="text-xs text-slate-500">Cetak kartu ID Card biru satuan atau cetak massal per kelas / seluruh murid.</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <select id="filter-kelas-qr" onchange="Bendahara.renderUsersTable()" class="text-xs sm:text-sm border border-slate-300 rounded-xl px-3 py-2 bg-white font-semibold text-slate-700">
+                <select id="filter-kelas-santri" onchange="Bendahara.renderRegisteredStudents()" class="text-xs font-semibold border border-slate-300 rounded-xl px-3 py-2 bg-white">
                   <option value="ALL">Semua Kelas</option>
                 </select>
-                <button type="button" onclick="Bendahara.openBulkQrModal()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3.5 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition">
+                <input type="text" id="search-registered-santri" oninput="Bendahara.renderRegisteredStudents()" placeholder="Cari nama / ID..." class="text-xs border border-slate-300 rounded-xl px-3 py-2 w-36 sm:w-44">
+                <button type="button" onclick="Bendahara.openBulkQrModal()" class="btn-tactile bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm">
                   <i data-lucide="printer" class="w-4 h-4"></i> Cetak Kartu Massal
                 </button>
               </div>
             </div>
 
-            <div class="flex">
-              <input type="text" id="search-murid-table" oninput="Bendahara.renderUsersTable()" placeholder="Cari nama, ID, atau kelas murid..." class="w-full sm:w-80 text-sm border border-slate-300 rounded-xl px-3.5 py-2 focus:outline-none focus:border-emerald-500">
-            </div>
-
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
-              <table class="w-full text-left text-sm">
-                <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
-                  <tr>
-                    <th class="px-4 py-3">ID / NIS</th>
-                    <th class="px-4 py-3">Nama Murid</th>
-                    <th class="px-4 py-3">Kelas</th>
-                    <th class="px-4 py-3">Sisa Saldo</th>
-                    <th class="px-4 py-3">Limit Harian</th>
-                    <th class="px-4 py-3 text-center">Kartu QR</th>
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase">
+                    <th class="py-2.5 px-3">ID</th>
+                    <th class="py-2.5 px-3">Nama Murid</th>
+                    <th class="py-2.5 px-3">Kelas</th>
+                    <th class="py-2.5 px-3 text-right">Saldo</th>
+                    <th class="py-2.5 px-3 text-right">Limit/Hr</th>
+                    <th class="py-2.5 px-3 text-center">Kartu QR & Edit</th>
                   </tr>
                 </thead>
-                <tbody id="murid-table-body" class="divide-y divide-slate-100">
-                  <!-- Diisi otomatis via JS -->
-                </tbody>
+                <tbody id="registered-students-tbody" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
           </div>
 
-          <!-- FORM TAMBAH/EDIT SANTRI & MENU -->
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-              <h3 class="font-bold text-lg text-slate-800">Tambah / Update Data Murid</h3>
+          <!-- FORM TAMBAH / EDIT MURID & FORM MENU KANTIN -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+              <h3 class="font-bold text-slate-800 flex items-center gap-2 text-sm sm:text-base">
+                <i data-lucide="user-plus" class="w-5 h-5 text-emerald-600"></i> Tambah / Edit Data Murid
+              </h3>
               <div class="grid grid-cols-2 gap-3">
-                <input type="text" id="m-user-id" placeholder="ID Murid (Misal: S004)" class="text-sm border border-slate-300 rounded-xl px-3 py-2">
-                <input type="text" id="m-user-kelas" placeholder="Kelas (Misal: 7B)" class="text-sm border border-slate-300 rounded-xl px-3 py-2">
+                <input type="text" id="usr-id" placeholder="ID Santri (cth: S004)" class="text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+                <input type="text" id="usr-kelas" placeholder="Kelas (cth: 7B)" class="text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+                <input type="text" id="usr-nama" placeholder="Nama Lengkap Murid" class="col-span-2 text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+                <input type="number" inputmode="numeric" id="usr-saldo" placeholder="Saldo Awal (Murid Baru)" class="text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+                <input type="number" inputmode="numeric" id="usr-limit" placeholder="Limit Jajan/Hari (0=Bebas)" class="text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+                <input type="password" inputmode="numeric" id="usr-pin" placeholder="PIN (4-6 digit)" class="text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+                <select id="usr-status" class="text-sm border border-slate-300 rounded-xl px-3 py-2.5 bg-white">
+                  <option value="AKTIF">Status: AKTIF</option>
+                  <option value="NONAKTIF">Status: BLOKIR</option>
+                </select>
               </div>
-              <input type="text" id="m-user-nama" placeholder="Nama Lengkap Murid" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2">
-              <div class="grid grid-cols-2 gap-3">
-                <input type="number" id="m-user-limit" placeholder="Limit Harian (0 = bebas)" class="text-sm border border-slate-300 rounded-xl px-3 py-2">
-                <input type="text" id="m-user-pin" maxlength="6" placeholder="PIN Baru (4-6 digit)" class="text-sm border border-slate-300 rounded-xl px-3 py-2">
-              </div>
-              <button type="button" onclick="Bendahara.saveUser()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-xl text-sm">Simpan Data Murid</button>
+              <button type="button" onclick="Bendahara.saveUser()" class="btn-tactile w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 rounded-xl text-sm">Simpan Data Murid</button>
             </div>
 
-            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-              <h3 class="font-bold text-lg text-slate-800">Tambah / Update Menu Jajanan</h3>
+            <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+              <h3 class="font-bold text-slate-800 flex items-center gap-2 text-sm sm:text-base">
+                <i data-lucide="utensils" class="w-5 h-5 text-emerald-600"></i> Tambah / Update Menu Kantin
+              </h3>
               <div class="grid grid-cols-2 gap-3">
-                <input type="text" id="m-prod-id" placeholder="Kode (Otomatis jika kosong)" class="text-sm border border-slate-300 rounded-xl px-3 py-2">
-                <input type="text" id="m-prod-kat" placeholder="Kategori (Makanan/Minuman)" class="text-sm border border-slate-300 rounded-xl px-3 py-2">
+                <input type="text" id="prd-id" placeholder="Kode (cth: P06 / kosongkan)" class="text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+                <input type="text" id="prd-kategori" placeholder="Kategori (Makanan/Minuman)" class="text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+                <input type="text" id="prd-nama" placeholder="Nama Makanan / Minuman" class="col-span-2 text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+                <input type="number" inputmode="numeric" id="prd-harga" placeholder="Harga Jual (Rp)" class="text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+                <input type="number" inputmode="numeric" id="prd-stok" placeholder="Stok Tersedia" class="text-sm border border-slate-300 rounded-xl px-3 py-2.5">
               </div>
-              <input type="text" id="m-prod-nama" placeholder="Nama Menu Jajanan" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2">
-              <div class="grid grid-cols-2 gap-3">
-                <input type="number" id="m-prod-harga" placeholder="Harga (Rp)" class="text-sm border border-slate-300 rounded-xl px-3 py-2">
-                <input type="number" id="m-prod-stok" placeholder="Stok Tersedia" class="text-sm border border-slate-300 rounded-xl px-3 py-2">
-              </div>
-              <button type="button" onclick="Bendahara.saveProduct()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-xl text-sm">Simpan Menu Jajanan</button>
+              <button type="button" onclick="Bendahara.saveProduct()" class="btn-tactile w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm">Simpan Menu & Stok</button>
             </div>
           </div>
         </div>
 
+        <!-- SUB-TAB 3: MUTASI KEUANGAN JELAS & TERFILTER -->
+        <div id="admin-sub-mutasi" class="admin-sub-panel bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4" style="display: none;">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-800 flex items-center gap-2 text-sm sm:text-base">
+                <i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-600"></i> Riwayat Mutasi Jajan & Top-Up
+              </h3>
+              <p class="text-xs text-slate-500">Pantau arus kas masuk (Top-Up) dan keluar (Jajan Kantin) secara transparan.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <select id="mutasi-filter-type" onchange="Bendahara.renderMutasiTable()" class="text-xs font-semibold border border-slate-300 rounded-xl px-3 py-2 bg-white">
+                <option value="ALL">Semua Mutasi</option>
+                <option value="JAJAN">Hanya Jajan (-)</option>
+                <option value="TOPUP">Hanya Top-Up (+)</option>
+              </select>
+              <input type="text" id="mutasi-search" oninput="Bendahara.renderMutasiTable()" placeholder="Filter nama / item..." class="text-xs border border-slate-300 rounded-xl px-3 py-2 w-40 sm:w-48">
+            </div>
+          </div>
+          <div id="mutasi-table-container" class="overflow-x-auto border border-slate-200 rounded-xl"></div>
+        </div>
+
+        <!-- SUB-TAB 4: PENCAIRAN DANA KANTIN (SETTLEMENT) -->
+        <div id="admin-sub-settlement" class="admin-sub-panel grid grid-cols-1 lg:grid-cols-12 gap-5" style="display: none;">
+          <div class="lg:col-span-5 bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+            <h3 class="font-bold text-slate-800 flex items-center gap-2 text-sm sm:text-base">
+              <i data-lucide="banknote" class="w-5 h-5 text-amber-600"></i> Cairkan Dana ke Petugas Kantin
+            </h3>
+            <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs text-amber-900">
+              Dana hak kantin siap cair: <strong id="settle-available-info" class="text-sm">Rp 0</strong>
+            </div>
+            <div class="space-y-3">
+              <div>
+                <label class="text-xs font-semibold text-slate-600">Nominal Dicairkan (Rp)</label>
+                <input type="number" inputmode="numeric" id="settle-nominal" placeholder="Masukkan nominal..." class="w-full mt-1 text-base font-bold border border-slate-300 rounded-xl px-3 py-2.5">
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-600">Nama Penerima (Pengelola Kantin)</label>
+                <input type="text" id="settle-penerima" placeholder="Contoh: Ibu Rahma (Kantin)" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="text-xs font-semibold text-slate-600">Metode Serah Terima</label>
+                  <select id="settle-metode" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2 bg-white">
+                    <option value="Tunai">Tunai</option>
+                    <option value="Transfer">Transfer</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-xs font-semibold text-slate-600">Catatan</label>
+                  <input type="text" id="settle-catatan" placeholder="Pekan ke-1..." class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2">
+                </div>
+              </div>
+              <button type="button" onclick="Bendahara.submitSettlement()" class="btn-tactile w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl shadow-sm">
+                Catat Pencairan Dana
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200">
+            <h3 class="font-bold text-slate-800 mb-3 text-sm sm:text-base">Riwayat Pencairan Dana Kantin</h3>
+            <div id="admin-settlement-list" class="overflow-x-auto"></div>
+          </div>
+        </div>
       </div>
     </section>
 
     <!-- =================================================================== -->
-    <!-- TAB 3: PORTAL WALI SANTRI (CEK SALDO & RIWAYAT MANDIRI)             -->
+    <!-- TAB 3: PORTAL WALI SANTRI -->
     <!-- =================================================================== -->
-    <section id="tab-wali" class="tab-section hidden max-w-xl mx-auto">
-      <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+    <section id="tab-wali" class="tab-section max-w-2xl mx-auto space-y-5" style="display: none;">
+      <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
         <div class="text-center">
-          <h2 class="text-xl font-bold text-slate-800">Portal Wali Santri</h2>
-          <p class="text-sm text-slate-500">Pantau sisa uang saku dan riwayat jajanan putra/putri Anda secara real-time.</p>
+          <h2 class="font-bold text-lg text-slate-800">Cek Saldo & Jajan Anak</h2>
+          <p class="text-xs text-slate-500">Masukkan ID Kartu Murid dan PIN untuk memantau saldo secara real-time.</p>
         </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input type="text" id="wali-id-input" placeholder="ID Murid (Contoh: S001)" class="text-sm border border-slate-300 rounded-xl px-3.5 py-2.5 uppercase">
+          <input type="password" inputmode="numeric" id="wali-pin-input" placeholder="PIN Kartu" class="text-sm border border-slate-300 rounded-xl px-3.5 py-2.5">
+        </div>
+        <button type="button" onclick="Wali.cekSaldo()" class="btn-tactile w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-sm">
+          Lihat Laporan Murid
+        </button>
+      </div>
+
+      <div id="wali-result-card" class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4" style="display: none;">
+        <div class="flex justify-between items-center border-b border-slate-100 pb-4">
           <div>
-            <label class="text-xs font-bold text-slate-500 uppercase">ID / NIS Santri</label>
-            <input type="text" id="wali-id-input" placeholder="Contoh: S001" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2.5 uppercase">
+            <h3 id="wali-nama" class="font-bold text-lg text-slate-800">-</h3>
+            <p id="wali-kelas" class="text-xs text-slate-500">-</p>
           </div>
-          <div>
-            <label class="text-xs font-bold text-slate-500 uppercase">PIN Kartu</label>
-            <input type="password" id="wali-pin-input" maxlength="6" inputmode="numeric" placeholder="••••" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+          <div class="text-right">
+            <span class="text-xs text-slate-400 block">Sisa Saldo</span>
+            <span id="wali-saldo" class="text-2xl font-extrabold text-emerald-600">Rp 0</span>
           </div>
         </div>
-        <button type="button" onclick="Wali.checkBalance()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition">Cek Saldo & Mutasi</button>
-
-        <!-- Hasil Pencarian Wali -->
-        <div id="wali-result-box" class="hidden pt-4 border-t border-slate-100 space-y-4">
-          <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-5 rounded-2xl shadow-md">
-            <div class="flex justify-between items-start">
-              <div>
-                <p id="wali-res-nama" class="font-bold text-lg">Nama Santri</p>
-                <p id="wali-res-kelas" class="text-xs text-emerald-100">Kelas</p>
-              </div>
-              <span id="wali-res-status" class="text-xs bg-white/20 px-2.5 py-1 rounded-full font-semibold">AKTIF</span>
-            </div>
-            <div class="mt-4">
-              <span class="text-xs text-emerald-100 block">Sisa Saldo Uang Saku</span>
-              <span id="wali-res-saldo" class="text-3xl font-extrabold">Rp 0</span>
-            </div>
-            <div class="mt-3 pt-3 border-t border-white/20 flex justify-between text-xs">
-              <span>Terpakai Hari Ini: <strong id="wali-res-spent">Rp 0</strong></span>
-              <span>Limit Harian: <strong id="wali-res-limit">Rp 0</strong></span>
-            </div>
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="bg-slate-50 p-3 rounded-xl">
+            <span class="text-slate-500 block">Jajan Hari Ini</span>
+            <strong id="wali-spent-today" class="text-sm text-slate-800">Rp 0</strong>
           </div>
-
-          <div>
-            <h4 class="font-bold text-sm text-slate-700 mb-2">20 Aktivitas Terakhir</h4>
-            <div id="wali-trx-list" class="divide-y divide-slate-100 max-h-72 overflow-y-auto text-sm"></div>
+          <div class="bg-slate-50 p-3 rounded-xl">
+            <span class="text-slate-500 block">Batas Harian</span>
+            <strong id="wali-limit" class="text-sm text-slate-800">Tidak dibatasi</strong>
           </div>
+        </div>
+        <div>
+          <h4 class="font-bold text-xs text-slate-600 uppercase tracking-wider mb-2">20 Transaksi Terakhir</h4>
+          <div id="wali-history-list" class="divide-y divide-slate-100 text-sm"></div>
         </div>
       </div>
     </section>
@@ -543,434 +612,335 @@
   </main>
 
   <!-- FLOATING MOBILE CART BAR (Hanya muncul di HP saat di tab Kasir) -->
-  <div id="mobile-kasir-bar" class="lg:hidden fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur text-white px-3.5 py-2.5 shadow-2xl border-t border-slate-800 z-30 flex items-center justify-between gap-2.5">
+  <div id="mobile-kasir-bar" class="lg:hidden fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur-md text-white px-3.5 py-2.5 shadow-2xl border-t border-slate-800 z-30 flex items-center justify-between gap-2.5">
     <div class="min-w-0">
       <div class="flex items-center gap-1.5">
         <span class="text-[11px] text-slate-400">Keranjang (<span id="mobile-cart-count" class="text-white font-bold">0</span>)</span>
-        <span id="mobile-santri-badge" class="hidden text-[10px] font-bold bg-blue-600/30 text-blue-200 border border-blue-400/30 px-1.5 py-0.2 rounded truncate max-w-[110px]">-</span>
+        <span id="mobile-santri-badge" class="hidden text-[10px] font-bold bg-blue-500/25 text-blue-200 border border-blue-400/30 px-1.5 py-0.5 rounded-md truncate max-w-[120px]">-</span>
       </div>
       <span id="mobile-total-display" class="text-lg font-extrabold text-emerald-400 leading-tight block">Rp 0</span>
     </div>
-    <button type="button" onclick="Kasir.scrollToMobileCheckout()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-md shrink-0">
+    <button type="button" onclick="Kasir.scrollToMobileCheckout()" class="btn-tactile bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-md shadow-emerald-600/25 border border-emerald-400/30 shrink-0">
       Bayar & PIN <i data-lucide="arrow-down-circle" class="w-4 h-4"></i>
     </button>
   </div>
 
-  <!-- MODAL KARTU QR CODE JAJAN SISWA (SATUAN - UKURAN ID CARD BIRU) -->
-  <div id="qr-card-modal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white max-w-md w-full rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4">
-      <div class="flex justify-between items-center border-b border-slate-100 pb-2.5">
+  <!-- ===================================================================== -->
+  <!-- MODAL CETAK KARTU QR SISWA (SATUAN & MASSAL - STANDAR ID CARD BIRU) -->
+  <!-- ===================================================================== -->
+  <div id="qr-card-modal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
         <div>
-          <h3 class="font-bold text-slate-800 text-sm">Kartu Identitas Jajan (ID Card)</h3>
-          <p class="text-[11px] text-slate-400">Ukuran standar 85.6 × 54 mm</p>
+          <h3 id="qr-modal-title" class="font-bold text-slate-800 text-sm sm:text-base">Kartu Jajan Cashless (Ukuran ID Card)</h3>
+          <p class="text-[11px] text-slate-500">Ukuran standar CR80 (85,6 × 54 mm) — Siap cetak warna.</p>
         </div>
-        <button type="button" onclick="Bendahara.closeQrModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-
-      <!-- Area Kartu Siap Cetak -->
-      <div class="flex justify-center py-2 bg-slate-100 rounded-xl overflow-x-auto">
-        <div id="qr-card-printable" class="id-card-frame bg-gradient-to-br from-blue-700 via-blue-600 to-sky-500 text-white shadow-xl border border-blue-400/50 flex flex-col justify-between p-3">
-          <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10 pointer-events-none"></div>
-          <div class="absolute -left-6 -bottom-8 w-24 h-24 rounded-full bg-sky-300/15 pointer-events-none"></div>
-
-          <div class="relative z-10 flex items-center justify-between border-b border-white/25 pb-1.5">
-            <div class="min-w-0">
-              <p class="text-[7px] uppercase tracking-[0.16em] text-blue-100 font-bold leading-none">Kartu Jajan Cashless</p>
-              <h4 id="qr-card-kantin" class="font-extrabold text-[11px] text-white truncate mt-0.5 leading-tight">Kantin Arabi Cashless</h4>
-            </div>
-            <span id="qr-card-id" class="text-[9px] font-mono font-extrabold bg-white text-blue-800 px-2 py-0.5 rounded-md shadow-sm shrink-0">S001</span>
-          </div>
-
-          <div class="relative z-10 flex items-center justify-between gap-2.5 my-auto pt-1">
-            <div class="min-w-0 flex-1 space-y-1">
-              <p class="text-[8px] uppercase tracking-wider text-blue-100 font-semibold">Nama Murid</p>
-              <h5 id="qr-card-nama" class="font-extrabold text-[13px] leading-snug text-white break-words line-clamp-2">Nama Siswa</h5>
-              <div class="inline-block bg-blue-950/35 border border-white/20 rounded-md px-2 py-0.5 mt-0.5">
-                <p id="qr-card-kelas" class="text-[9px] font-bold text-sky-100 leading-none">Kelas 7A</p>
-              </div>
-            </div>
-            <div class="bg-white p-1.5 rounded-lg shadow-md shrink-0">
-              <div id="qr-code-canvas"></div>
-            </div>
-          </div>
-
-          <div class="relative z-10 flex items-center justify-between text-[7px] text-blue-100/90 pt-1 border-t border-white/15">
-            <span>Scan QR di Kasir Kantin</span>
-            <span class="font-semibold">ID CARD • v0.2</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex gap-2">
-        <button type="button" onclick="Bendahara.triggerSinglePrint()" class="flex-1 bg-blue-700 hover:bg-blue-800 text-white font-bold py-2.5 rounded-xl text-sm flex items-center justify-center gap-1.5 shadow-sm">
-          <i data-lucide="printer" class="w-4 h-4"></i> Cetak ID Card
+        <button type="button" onclick="Bendahara.closeQrModal()" class="btn-tactile text-slate-400 hover:text-slate-700 p-1.5 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
         </button>
-        <button type="button" onclick="Bendahara.closeQrModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm">Tutup</button>
+      </div>
+
+      <!-- Area Kartu yang akan dicetak -->
+      <div id="print-area" class="overflow-y-auto flex-1 bg-slate-100 p-4 rounded-xl border border-slate-200">
+        <div id="cards-print-grid" class="flex flex-wrap justify-center gap-4">
+          <!-- Kartu ID Card Biru dirender otomatis via JS -->
+        </div>
+      </div>
+
+      <div class="flex gap-2.5 pt-1 shrink-0 no-print">
+        <button type="button" onclick="Bendahara.closeQrModal()" class="btn-tactile flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs sm:text-sm">Tutup</button>
+        <button type="button" onclick="window.print()" class="btn-tactile flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm">
+          <i data-lucide="printer" class="w-4 h-4"></i> Cetak Sekarang
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL CETAK KARTU QR MASSAL -->
-  <div id="bulk-qr-modal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6">
-    <div class="bg-white max-w-4xl w-full max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
-        <div>
-          <h3 class="font-bold text-slate-800 text-base">Pratinjau Cetak ID Card Massal (<span id="bulk-qr-count">0</span> Kartu)</h3>
-          <p class="text-xs text-slate-500">Ukuran standar ID Card (85.6 × 54 mm) bertema biru, siap cetak A4/F4 atau PDF.</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="Bendahara.triggerBulkPrint()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-sm">
-            <i data-lucide="printer" class="w-4 h-4"></i> Print Semua ID Card
-          </button>
-          <button type="button" onclick="Bendahara.closeBulkQrModal()" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-xs sm:text-sm">Tutup</button>
-        </div>
+  <!-- ===================================================================== -->
+  <!-- MODAL PENGATURAN KONEKSI API -->
+  <!-- ===================================================================== -->
+  <div id="settings-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+          <i data-lucide="link" class="w-5 h-5 text-emerald-600"></i> Konfigurasi Backend Apps Script
+        </h3>
+        <button type="button" onclick="App.closeSettingsModal()" class="btn-tactile text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
       </div>
-
-      <div class="p-4 sm:p-6 overflow-y-auto flex-1 bg-slate-100">
-        <div id="bulk-qr-printable-area" class="flex flex-wrap justify-center gap-4">
-          <!-- Diisi otomatis via JS -->
-        </div>
+      <div class="space-y-2">
+        <label class="text-xs font-bold text-slate-600">Web App URL (Berakhiran /exec)</label>
+        <input type="url" id="api-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5 font-mono">
       </div>
-    </div>
-  </div>
-
-  <!-- MODAL PENGATURAN API URL -->
-  <div id="settings-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-white max-w-md w-full rounded-2xl p-6 shadow-xl space-y-4">
-      <div class="flex justify-between items-center">
-        <h3 class="font-bold text-lg text-slate-800">Koneksi Backend Apps Script</h3>
-        <button type="button" onclick="App.closeSettingsModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-      <p class="text-xs text-slate-500">Tempel URL Web App Google Apps Script (berakhiran <code>/exec</code>) untuk menghubungkan database spreadsheet.</p>
-      <div>
-        <label class="text-xs font-bold text-slate-600">Web App URL</label>
-        <input type="url" id="api-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full mt-1 text-xs border border-slate-300 rounded-xl p-3">
-      </div>
-      <div class="flex gap-2 pt-2">
-        <button type="button" onclick="App.saveApiUrl()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">Simpan & Uji Koneksi</button>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="App.closeSettingsModal()" class="btn-tactile px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
+        <button type="button" onclick="App.saveApiUrl()" class="btn-tactile px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">Simpan & Hubungkan</button>
       </div>
     </div>
   </div>
 
   <!-- LOADING OVERLAY -->
-  <div id="loading-overlay" class="hidden fixed inset-0 bg-white/70 backdrop-blur-[1px] z-50 flex flex-col items-center justify-center">
-    <div class="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
-    <p id="loading-text" class="text-sm font-bold text-slate-700 mt-3">Memproses data...</p>
+  <div id="global-loader" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-2xs z-50 flex items-center justify-center">
+    <div class="bg-white px-6 py-4 rounded-2xl shadow-lg flex items-center gap-3">
+      <div class="w-5 h-5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
+      <span id="loader-text" class="text-sm font-bold text-slate-700">Memproses...</span>
+    </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- JAVASCRIPT MODULAR LENGKAP (V0.2.7 - LIVE SYNC + MOBILE UX + QR)      -->
+  <!-- JAVASCRIPT APPLICATION LOGIC (MODULAR & ANTI-ERROR) -->
   <!-- ===================================================================== -->
   <script>
-    const FRONTEND_VERSION = "0.2.0"; // Tetap sinkron dengan Backend v0.2.0
-    const DEFAULT_API_URL = "";
+    const APP_VERSION = "0.2.8";
+    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbxK17b4Y_j8lH-69P0r26p4tN36fW_C70U3v_p3K9x-rZ6q50S9h2tM0L51g1F8/exec";
+    const CACHE_KEY = "kantin_arabi_cache_v1";
 
     const State = {
-      apiUrl: localStorage.getItem("kantin_arabi_api_url") || DEFAULT_API_URL,
+      apiUrl: localStorage.getItem("kantin_api_url") || DEFAULT_API_URL,
+      namaKantin: "Kantin Arabi",
       users: [],
       products: [],
       recentTrx: [],
       recentSettlements: [],
-      summary: {},
-      cart: [],
+      summary: { totalSaldoSantri: 0, totalJajanHariIni: 0, hakKantinBelumCair: 0, totalSettled: 0 },
       selectedSantri: null,
-      adminUnlocked: false,
+      cart: [],
       qrScanner: null,
-      liveSyncTimer: null,
-      isSyncing: false
+      isScanning: false,
+      adminUnlocked: false,
+      isSyncing: false,
+      liveTimer: null
     };
 
     const Format = {
-      rp: (num) => "Rp " + (Number(num) || 0).toLocaleString("id-ID"),
-      date: (iso) => {
+      rp(angka) {
+        return "Rp " + (Number(angka) || 0).toLocaleString("id-ID");
+      },
+      waktu(iso) {
         if (!iso) return "-";
         const d = new Date(iso);
         if (isNaN(d.getTime())) return String(iso);
-        return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+        return d.toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
       }
     };
 
-    // =========================================================================
-    // 1. MODUL CORE, CACHE INSTAN & LIVE SYNC OTOMATIS
-    // =========================================================================
-    const App = {
-      init() {
-        try {
-          if (window.lucide) lucide.createIcons();
-        } catch (e) {}
+    const UI = {
+      toast(msg, type = "info") {
+        const container = document.getElementById("toast-container");
+        if (!container) return;
+        const colors = {
+          success: "bg-emerald-600 text-white",
+          error: "bg-rose-600 text-white",
+          info: "bg-slate-800 text-white"
+        };
+        const el = document.createElement("div");
+        el.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold transition-all duration-300`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          setTimeout(() => el.remove(), 300);
+        }, 3000);
+      },
+      showLoader(text = "Memproses...") {
+        document.getElementById("loader-text").textContent = text;
+        document.getElementById("global-loader").classList.remove("hidden");
+      },
+      hideLoader() {
+        document.getElementById("global-loader").classList.add("hidden");
+      }
+    };
 
-        if (!State.apiUrl) {
-          this.openSettingsModal();
-        } else {
-          const hasCache = this.loadFromCache();
-          this.syncData(!hasCache);
-          this.startLiveSync();
+    const App = {
+      async init() {
+        lucide.createIcons();
+        this.loadFromCache();
+        this.switchTab("kasir");
+
+        if (!State.apiUrl || State.apiUrl.includes("AKfycbxK17b4Y_j8lH")) {
+          document.getElementById("conn-status-text").textContent = "URL API Belum Diatur";
+          return;
         }
+
+        await this.syncData(false);
+        this.startLiveSync();
       },
 
       loadFromCache() {
         try {
-          const raw = localStorage.getItem("kantin_arabi_cache_v1");
-          if (!raw) return false;
+          const raw = localStorage.getItem(CACHE_KEY);
+          if (!raw) return;
           const cached = JSON.parse(raw);
-          State.users = cached.users || [];
-          State.products = cached.products || [];
-          State.recentTrx = cached.recentTrx || [];
-          State.recentSettlements = cached.recentSettlements || [];
-          State.summary = cached.summary || {};
-
-          const titleEl = document.getElementById("header-kantin-name");
-          if (titleEl && cached.namaKantin) titleEl.innerText = cached.namaKantin;
-
-          Kasir.renderProducts();
-          Kasir.renderRecentTrx();
-          Bendahara.renderDashboard();
-          return State.users.length > 0 || State.products.length > 0;
+          this.applyData(cached);
         } catch (e) {
-          return false;
+          console.warn("Cache dilewati:", e);
         }
       },
 
-      saveToCache() {
+      applyData(data) {
+        if (!data) return;
+        State.namaKantin = data.namaKantin || State.namaKantin;
+        State.users = Array.isArray(data.users) ? data.users : [];
+        State.products = Array.isArray(data.products) ? data.products : [];
+        State.recentTrx = Array.isArray(data.recentTrx) ? data.recentTrx : [];
+        State.recentSettlements = Array.isArray(data.recentSettlements) ? data.recentSettlements : [];
+        if (data.summary) State.summary = data.summary;
+
+        document.getElementById("header-kantin-name").textContent = State.namaKantin;
+
+        // Perbarui saldo murid yang sedang terpilih jika ada perubahan dari perangkat lain
+        if (State.selectedSantri) {
+          const updated = State.users.find(u => u.ID_Santri === State.selectedSantri.ID_Santri);
+          if (updated) {
+            State.selectedSantri = updated;
+            Kasir.updateSelectedSantriUI();
+          }
+        }
+
+        Kasir.renderProducts();
+        Kasir.renderRecent();
+        Bendahara.renderAll();
+      },
+
+      async apiCall(action, payload = {}) {
+        if (!State.apiUrl) throw new Error("URL API Apps Script belum dikonfigurasi.");
+        const res = await fetch(State.apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action, payload })
+        });
+        const json = await res.json();
+        if (!json.success) throw new Error(json.message || "Terjadi kesalahan pada server.");
+        return json.data;
+      },
+
+      async syncData(showFeedback = false) {
+        if (State.isSyncing || !State.apiUrl) return;
+        State.isSyncing = true;
+        const syncIcon = document.getElementById("sync-icon");
+        if (syncIcon) syncIcon.classList.add("animate-spin");
+
         try {
-          const titleEl = document.getElementById("header-kantin-name");
-          localStorage.setItem("kantin_arabi_cache_v1", JSON.stringify({
-            namaKantin: titleEl ? titleEl.innerText : "Kantin Arabi Cashless",
-            users: State.users,
-            products: State.products,
-            recentTrx: State.recentTrx,
-            recentSettlements: State.recentSettlements,
-            summary: State.summary
-          }));
-        } catch (e) {}
+          const data = await this.apiCall("GET_INIT_DATA");
+          this.applyData(data);
+          localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+
+          document.getElementById("conn-dot").className = "w-2 h-2 rounded-full bg-emerald-300 shrink-0";
+          document.getElementById("conn-status-text").textContent = "Live • Tersinkron";
+          if (showFeedback) UI.toast("Data berhasil disinkronkan", "success");
+        } catch (err) {
+          document.getElementById("conn-dot").className = "w-2 h-2 rounded-full bg-rose-400 shrink-0";
+          document.getElementById("conn-status-text").textContent = "Offline / Gangguan Koneksi";
+          if (showFeedback) UI.toast(err.message, "error");
+        } finally {
+          State.isSyncing = false;
+          if (syncIcon) syncIcon.classList.remove("animate-spin");
+        }
       },
 
       startLiveSync() {
-        if (State.liveSyncTimer) clearInterval(State.liveSyncTimer);
-
-        // Sinkronisasi otomatis setiap 8 detik di latar belakang antar perangkat
-        State.liveSyncTimer = setInterval(() => {
-          if (document.hidden || State.isSyncing || !State.apiUrl) return;
-          const activeTag = document.activeElement ? document.activeElement.tagName : "";
-          if (Kasir.isScanning || activeTag === "INPUT" || activeTag === "SELECT") return;
+        if (State.liveTimer) clearInterval(State.liveTimer);
+        State.liveTimer = setInterval(() => {
+          // Jangan ganggu saat kasir sedang scan QR atau mengetik PIN
+          const activeTag = document.activeElement?.tagName;
+          const isTypingPin = document.activeElement?.type === "password";
+          if (State.isScanning || isTypingPin || document.hidden) return;
           this.syncData(false);
         }, 8000);
 
         document.addEventListener("visibilitychange", () => {
-          if (!document.hidden && State.apiUrl && !State.isSyncing) {
-            this.syncData(false);
-          }
+          if (!document.hidden) this.syncData(false);
         });
-      },
-
-      notify(message, type = "success") {
-        const box = document.getElementById("toast-box");
-        if (!box) return;
-        const styles = {
-          success: "bg-emerald-700 text-white border border-emerald-500",
-          error: "bg-rose-600 text-white border border-rose-400",
-          info: "bg-slate-800 text-white border border-slate-600"
-        };
-        const icons = { success: "✅", error: "❌", info: "ℹ️" };
-        box.className = `fixed top-16 inset-x-3 sm:inset-x-auto sm:right-4 sm:w-96 z-50 p-3.5 rounded-2xl shadow-xl text-sm font-semibold flex items-start gap-2.5 transition-all ${styles[type] || styles.info}`;
-        box.innerHTML = `<span class="text-base leading-none">${icons[type] || "ℹ️"}</span><span class="flex-1 leading-snug">${message}</span>`;
-        box.classList.remove("hidden");
-
-        clearTimeout(this._toastTimer);
-        this._toastTimer = setTimeout(() => {
-          box.classList.add("hidden");
-        }, 3200);
-      },
-
-      setLoading(show, text = "Memproses data...") {
-        const overlay = document.getElementById("loading-overlay");
-        const label = document.getElementById("loading-text");
-        if (label) label.innerText = text;
-        if (overlay) {
-          if (show) overlay.classList.remove("hidden");
-          else overlay.classList.add("hidden");
-        }
-      },
-
-      async apiCall(action, payload = {}, showLoader = true, loaderText = "Memproses data...") {
-        if (!State.apiUrl) {
-          this.openSettingsModal();
-          throw new Error("URL Backend Apps Script belum diatur.");
-        }
-        if (showLoader) this.setLoading(true, loaderText);
-
-        try {
-          const res = await fetch(State.apiUrl, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ action, payload })
-          });
-          const json = await res.json();
-
-          const warnBanner = document.getElementById("version-warning");
-          if (json.version && json.version !== FRONTEND_VERSION) {
-            const verLabel = document.getElementById("backend-ver-label");
-            if (verLabel) verLabel.innerText = json.version;
-            if (warnBanner) warnBanner.classList.remove("hidden");
-          } else if (warnBanner) {
-            warnBanner.classList.add("hidden");
-          }
-
-          if (!json.success) throw new Error(json.message || "Terjadi kesalahan pada server.");
-          return json.data;
-        } finally {
-          if (showLoader) this.setLoading(false);
-        }
-      },
-
-      async syncData(showLoader = true) {
-        if (State.isSyncing) return;
-        State.isSyncing = true;
-        const statusEl = document.getElementById("sync-status-text");
-        try {
-          const data = await this.apiCall("GET_INIT_DATA", {}, showLoader, "Menyinkronkan database...");
-          State.users = data.users || [];
-          State.products = data.products || [];
-          State.recentTrx = data.recentTrx || [];
-          State.recentSettlements = data.recentSettlements || [];
-          State.summary = data.summary || {};
-
-          if (State.selectedSantri) {
-            const updatedUser = State.users.find(u => u.ID_Santri === State.selectedSantri.ID_Santri);
-            if (updatedUser) {
-              State.selectedSantri = updatedUser;
-              const saldoEl = document.getElementById("sc-saldo");
-              if (saldoEl) saldoEl.innerText = Format.rp(updatedUser.Saldo);
-              Kasir.updateMobileSantriBadge();
-            }
-          }
-
-          const titleEl = document.getElementById("header-kantin-name");
-          if (titleEl) titleEl.innerText = data.namaKantin || "Kantin Arabi Cashless";
-
-          if (statusEl) {
-            const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-            statusEl.innerHTML = `<span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse inline-block"></span> Live • Sync ${jam}`;
-          }
-
-          this.saveToCache();
-          Kasir.renderProducts();
-          Kasir.renderRecentTrx();
-          Bendahara.renderDashboard();
-        } catch (err) {
-          if (statusEl) {
-            statusEl.innerHTML = `<span id="sync-dot" class="w-2 h-2 rounded-full bg-rose-400 inline-block"></span> Mode Offline / Gagal Sync`;
-          }
-          if (showLoader) this.notify("Gagal sinkronisasi: " + err.message, "error");
-        } finally {
-          State.isSyncing = false;
-        }
       },
 
       switchTab(tabName) {
-        if (tabName !== "kasir" && Kasir.isScanning) {
-          Kasir.stopScanner();
-        }
-
-        document.querySelectorAll(".tab-section").forEach(sec => {
-          sec.style.display = "none";
-          sec.classList.add("hidden");
+        const tabs = ["kasir", "bendahara", "wali"];
+        tabs.forEach(t => {
+          const section = document.getElementById("tab-" + t);
+          const btn = document.getElementById("nav-" + t);
+          if (t === tabName) {
+            section.style.display = t === "kasir" ? "" : "block";
+            btn.className = "tab-btn btn-tactile py-2 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 bg-white text-emerald-800 shadow-xs";
+          } else {
+            section.style.display = "none";
+            btn.className = "tab-btn btn-tactile py-2 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 text-emerald-100 hover:bg-white/10";
+          }
         });
-
-        const activeSec = document.getElementById("tab-" + tabName);
-        if (activeSec) {
-          activeSec.classList.remove("hidden");
-          activeSec.style.display = "";
-        }
-
-        document.querySelectorAll(".nav-btn").forEach(btn => {
-          btn.className = "nav-btn flex-1 sm:flex-initial justify-center px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-emerald-100 hover:bg-emerald-700/60 transition flex items-center gap-1.5";
-        });
-        const activeBtn = document.getElementById("nav-" + tabName);
-        if (activeBtn) {
-          activeBtn.className = "nav-btn flex-1 sm:flex-initial justify-center px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-emerald-800 shadow-sm";
-        }
 
         const mobileBar = document.getElementById("mobile-kasir-bar");
         if (mobileBar) {
-          if (tabName === "kasir") mobileBar.classList.remove("hidden");
-          else mobileBar.classList.add("hidden");
+          mobileBar.style.display = tabName === "kasir" ? "" : "none";
+        }
+        if (tabName !== "kasir" && State.isScanning) {
+          Kasir.stopScanner();
         }
       },
 
       openSettingsModal() {
-        const input = document.getElementById("api-url-input");
-        if (input) input.value = State.apiUrl;
+        document.getElementById("api-url-input").value = State.apiUrl;
         document.getElementById("settings-modal").classList.remove("hidden");
       },
-
       closeSettingsModal() {
         document.getElementById("settings-modal").classList.add("hidden");
       },
-
       async saveApiUrl() {
         const url = document.getElementById("api-url-input").value.trim();
-        if (!url) {
-          this.notify("Masukkan URL Web App terlebih dahulu!", "error");
-          return;
-        }
+        if (!url) return UI.toast("URL tidak boleh kosong", "error");
         State.apiUrl = url;
-        localStorage.setItem("kantin_arabi_api_url", url);
+        localStorage.setItem("kantin_api_url", url);
         this.closeSettingsModal();
         await this.syncData(true);
-        this.startLiveSync();
       }
     };
 
     // =========================================================================
-    // 2. MODUL KASIR (POS KOMBINASI + SCANNER KAMERA BELAKANG)
+    // MODUL 1: KASIR
     // =========================================================================
     const Kasir = {
-      isScanning: false,
-
       renderProducts() {
         const grid = document.getElementById("product-grid");
         if (!grid) return;
-        const keyword = String(document.getElementById("search-product")?.value || "").toLowerCase().trim();
+        const q = (document.getElementById("search-product")?.value || "").toLowerCase();
 
         const filtered = State.products.filter(p => {
           const nama = String(p.Nama_Item || "").toLowerCase();
           const kat = String(p.Kategori || "").toLowerCase();
-          return nama.includes(keyword) || kat.includes(keyword);
+          return nama.includes(q) || kat.includes(q);
         });
 
         if (filtered.length === 0) {
-          grid.innerHTML = `<p class="col-span-full text-center text-xs text-slate-400 py-8">Menu jajanan tidak ditemukan.</p>`;
+          grid.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-slate-400">Menu tidak ditemukan.</div>`;
           return;
         }
 
         grid.innerHTML = filtered.map(p => {
           const stok = Number(p.Stok) || 0;
           const habis = stok <= 0 || String(p.Status).toUpperCase() === "HABIS";
-          const inCart = State.cart.find(c => !c.isManual && String(c.id) === String(p.ID_Produk));
+          const inCart = State.cart.find(c => c.id === p.ID_Produk && !c.isManual);
           const qtyBadge = inCart
-            ? `<span class="bg-emerald-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-sm">${inCart.qty}x</span>`
+            ? `<span class="bg-emerald-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-md">${inCart.qty}x</span>`
             : "";
 
           return `
             <button type="button" onclick="Kasir.addMenuToCart('${p.ID_Produk}')" ${habis ? "disabled" : ""}
-              class="text-left p-3 rounded-2xl border transition flex flex-col justify-between min-h-[104px] ${
+              class="btn-tactile text-left p-3 rounded-2xl border flex flex-col justify-between min-h-[104px] ${
                 habis
-                  ? "bg-slate-100 border-slate-200 opacity-55 cursor-not-allowed"
+                  ? "bg-slate-50/80 border-slate-200/80 opacity-50 cursor-not-allowed"
                   : inCart
-                    ? "bg-emerald-50/70 border-emerald-500 ring-1 ring-emerald-500/30 active:scale-[0.98]"
-                    : "bg-white border-slate-200 hover:border-emerald-400 hover:shadow-sm active:scale-[0.98]"
+                    ? "bg-emerald-50/80 border-emerald-500 ring-2 ring-emerald-500/20 shadow-2xs"
+                    : "bg-white border-slate-200/90 hover:border-emerald-400 hover:bg-emerald-50/20 hover:shadow-xs"
               }">
               <div>
                 <div class="flex items-center justify-between gap-1 mb-1">
-                  <span class="text-[10px] font-semibold text-slate-400 uppercase truncate">${p.Kategori || "Jajanan"}</span>
+                  <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wide truncate">${p.Kategori || "Jajanan"}</span>
                   ${qtyBadge}
                 </div>
                 <h4 class="font-bold text-slate-800 text-xs sm:text-sm leading-snug line-clamp-2">${p.Nama_Item}</h4>
               </div>
-              <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
+              <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-1">
                 <span class="font-extrabold text-emerald-700 text-xs sm:text-sm">${Format.rp(p.Harga)}</span>
-                <span class="text-[10px] font-semibold ${habis ? "text-rose-600" : "text-slate-400"}">
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${habis ? "bg-rose-50 text-rose-600" : "bg-slate-100 text-slate-500"}">
                   ${habis ? "Habis" : "Stok " + stok}
                 </span>
               </div>
@@ -979,40 +949,52 @@
         }).join("");
       },
 
-      addMenuToCart(idProduk) {
-        const prod = State.products.find(p => String(p.ID_Produk) === String(idProduk));
+      addMenuToCart(productId) {
+        const prod = State.products.find(p => String(p.ID_Produk) === String(productId));
         if (!prod) return;
-        const stok = Number(prod.Stok) || 0;
-        if (stok <= 0) {
-          App.notify("Stok " + prod.Nama_Item + " sedang habis!", "error");
-          return;
-        }
-
-        const existing = State.cart.find(c => !c.isManual && String(c.id) === String(idProduk));
+        const existing = State.cart.find(c => c.id === prod.ID_Produk && !c.isManual);
         if (existing) {
-          if (existing.qty + 1 > stok) {
-            App.notify("Stok maksimal hanya " + stok + " item.", "error");
-            return;
+          if (existing.qty + 1 > Number(prod.Stok)) {
+            return UI.toast("Stok " + prod.Nama_Item + " tidak mencukupi", "error");
           }
           existing.qty += 1;
         } else {
           State.cart.push({
-            id: String(prod.ID_Produk),
-            name: String(prod.Nama_Item),
-            price: Number(prod.Harga) || 0,
+            id: prod.ID_Produk,
+            name: prod.Nama_Item,
+            price: Number(prod.Harga),
             qty: 1,
             isManual: false
           });
         }
-
         this.renderProducts();
         this.renderCart();
       },
 
-      addQuickManual(nominal) {
-        const input = document.getElementById("manual-nominal-input");
-        const current = Number(input.value) || 0;
-        input.value = current + nominal;
+      addManualToCart() {
+        const nomInput = document.getElementById("manual-nominal-input");
+        const noteInput = document.getElementById("manual-note-input");
+        const nom = Number(nomInput.value) || 0;
+        if (nom <= 0) return UI.toast("Masukkan nominal lebih dari Rp 0", "error");
+
+        const label = noteInput.value.trim() || "Jajan Nominal Bebas";
+        State.cart.push({
+          id: "MAN-" + Date.now(),
+          name: label,
+          price: nom,
+          qty: 1,
+          isManual: true
+        });
+        nomInput.value = "";
+        noteInput.value = "";
+        this.renderCart();
+        UI.toast("Ditambahkan ke keranjang", "success");
+      },
+
+      addQuickManual(amount) {
+        const nomInput = document.getElementById("manual-nominal-input");
+        const currentVal = Number(nomInput.value) || 0;
+        nomInput.value = currentVal + amount;
       },
 
       clearManualInput() {
@@ -1020,43 +1002,17 @@
         document.getElementById("manual-note-input").value = "";
       },
 
-      addManualToCart() {
-        const nomInput = document.getElementById("manual-nominal-input");
-        const noteInput = document.getElementById("manual-note-input");
-        const nominal = Number(nomInput.value) || 0;
-        if (nominal <= 0) {
-          App.notify("Masukkan nominal belanja terlebih dahulu!", "error");
-          return;
-        }
-        const ket = noteInput.value.trim() || "Jajan Bebas";
-        State.cart.push({
-          id: "MAN-" + Date.now(),
-          name: ket,
-          price: nominal,
-          qty: 1,
-          isManual: true
-        });
-        this.clearManualInput();
-        this.renderCart();
-        App.notify("Ditambahkan ke keranjang: " + ket, "info");
-      },
-
-      updateCartQty(index, delta) {
-        const item = State.cart[index];
+      updateCartQty(idx, delta) {
+        const item = State.cart[idx];
         if (!item) return;
-
         if (!item.isManual && delta > 0) {
-          const prod = State.products.find(p => String(p.ID_Produk) === String(item.id));
+          const prod = State.products.find(p => p.ID_Produk === item.id);
           if (prod && item.qty + delta > Number(prod.Stok)) {
-            App.notify("Stok maksimal hanya " + prod.Stok, "error");
-            return;
+            return UI.toast("Melebihi stok tersedia", "error");
           }
         }
-
         item.qty += delta;
-        if (item.qty <= 0) {
-          State.cart.splice(index, 1);
-        }
+        if (item.qty <= 0) State.cart.splice(idx, 1);
         this.renderProducts();
         this.renderCart();
       },
@@ -1066,204 +1022,187 @@
         const totalQty = State.cart.reduce((sum, item) => sum + item.qty, 0);
 
         const html = State.cart.length === 0
-          ? `<p class="text-xs text-slate-400 text-center py-3">Keranjang masih kosong</p>`
+          ? `<p class="text-xs text-slate-400 text-center py-4 bg-slate-50/70 rounded-xl border border-dashed border-slate-200">Keranjang masih kosong</p>`
           : State.cart.map((item, idx) => `
-              <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 px-3 py-2 rounded-xl">
+              <div class="flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/80 px-3 py-2 rounded-xl">
                 <div class="min-w-0 flex-1">
                   <p class="font-bold text-slate-800 text-xs truncate">${item.name}</p>
                   <p class="text-[11px] text-slate-500">${Format.rp(item.price)} × ${item.qty}</p>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onclick="Kasir.updateCartQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-600">-</button>
-                  <span class="w-5 text-center text-xs font-extrabold">${item.qty}</span>
-                  <button type="button" onclick="Kasir.updateCartQty(${idx}, 1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-600">+</button>
+                  <button type="button" onclick="Kasir.updateCartQty(${idx}, -1)" class="btn-tactile w-7 h-7 rounded-lg bg-white border border-slate-200 shadow-2xs font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200">-</button>
+                  <span class="w-5 text-center text-xs font-extrabold text-slate-800">${item.qty}</span>
+                  <button type="button" onclick="Kasir.updateCartQty(${idx}, 1)" class="btn-tactile w-7 h-7 rounded-lg bg-white border border-slate-200 shadow-2xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-600 hover:border-emerald-200">+</button>
                 </div>
               </div>
             `).join("");
 
-        const boxDesktop = document.getElementById("cart-items-box-desktop");
-        const boxMobile = document.getElementById("cart-items-box-mobile");
-        if (boxDesktop) boxDesktop.innerHTML = html;
-        if (boxMobile) boxMobile.innerHTML = html;
-
-        const totDesktop = document.getElementById("kasir-total-desktop");
-        const totMobile = document.getElementById("kasir-total-mobile");
-        const barTotal = document.getElementById("mobile-total-display");
-        const barCount = document.getElementById("mobile-cart-count");
-
-        if (totDesktop) totDesktop.innerText = Format.rp(total);
-        if (totMobile) totMobile.innerText = Format.rp(total);
-        if (barTotal) barTotal.innerText = Format.rp(total);
-        if (barCount) barCount.innerText = totalQty;
+        document.getElementById("cart-items-box-desktop").innerHTML = html;
+        document.getElementById("cart-items-box-mobile").innerHTML = html;
+        document.getElementById("kasir-total-desktop").textContent = Format.rp(total);
+        document.getElementById("kasir-total-mobile").textContent = Format.rp(total);
+        document.getElementById("mobile-total-display").textContent = Format.rp(total);
+        document.getElementById("mobile-cart-count").textContent = totalQty;
       },
 
       searchSantri() {
         const input = document.getElementById("kasir-search-santri");
+        const q = input.value.trim().toLowerCase();
+        const box = document.getElementById("kasir-santri-suggestions");
         const clearBtn = document.getElementById("btn-clear-santri");
-        const suggBox = document.getElementById("kasir-santri-suggestions");
-        const q = String(input.value || "").toLowerCase().trim();
 
-        if (clearBtn) {
-          if (q.length > 0) clearBtn.classList.remove("hidden");
-          else clearBtn.classList.add("hidden");
-        }
+        if (q.length > 0) clearBtn.classList.remove("hidden");
+        else clearBtn.classList.add("hidden");
 
         if (!q) {
-          suggBox.classList.add("hidden");
+          box.classList.add("hidden");
           return;
         }
 
         const matches = State.users.filter(u =>
-          String(u.ID_Santri || "").toLowerCase().includes(q) ||
-          String(u.Nama || "").toLowerCase().includes(q) ||
-          String(u.Kelas || "").toLowerCase().includes(q)
+          String(u.ID_Santri).toLowerCase().includes(q) ||
+          String(u.Nama).toLowerCase().includes(q)
         ).slice(0, 8);
 
         if (matches.length === 0) {
-          suggBox.innerHTML = `<p class="p-3 text-xs text-slate-400">Murid tidak ditemukan.</p>`;
+          box.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">Murid tidak ditemukan</div>`;
         } else {
-          suggBox.innerHTML = matches.map(u => `
+          box.innerHTML = matches.map(u => `
             <button type="button" onclick="Kasir.selectSantri('${u.ID_Santri}')" class="w-full text-left px-3.5 py-2.5 hover:bg-emerald-50 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <span class="text-[10px] font-bold bg-slate-800 text-white px-1.5 py-0.5 rounded mr-1">${u.ID_Santri}</span>
-                <span class="font-bold text-slate-800 text-xs sm:text-sm">${u.Nama}</span>
-                <span class="text-xs text-slate-500 block">Kelas ${u.Kelas}</span>
+              <div>
+                <span class="text-xs font-bold text-emerald-700">${u.ID_Santri}</span>
+                <span class="text-xs font-bold text-slate-800 ml-1.5">${u.Nama}</span>
+                <span class="text-[11px] text-slate-400 block">Kelas ${u.Kelas || "-"}</span>
               </div>
-              <span class="font-extrabold text-emerald-700 text-xs shrink-0">${Format.rp(u.Saldo)}</span>
+              <span class="text-xs font-extrabold text-slate-700">${Format.rp(u.Saldo)}</span>
             </button>
           `).join("");
         }
-        suggBox.classList.remove("hidden");
+        box.classList.remove("hidden");
       },
 
       clearSantriSearch() {
-        const input = document.getElementById("kasir-search-santri");
-        if (input) input.value = "";
-        const clearBtn = document.getElementById("btn-clear-santri");
-        if (clearBtn) clearBtn.classList.add("hidden");
+        document.getElementById("kasir-search-santri").value = "";
+        document.getElementById("btn-clear-santri").classList.add("hidden");
         document.getElementById("kasir-santri-suggestions").classList.add("hidden");
       },
 
       selectSantri(idSantri) {
         const user = State.users.find(u => String(u.ID_Santri).toUpperCase() === String(idSantri).toUpperCase());
         if (!user) {
-          App.notify("ID Murid '" + idSantri + "' tidak terdaftar!", "error");
-          return;
+          UI.toast("Kartu / ID murid tidak terdaftar: " + idSantri, "error");
+          return false;
         }
-
         State.selectedSantri = user;
         document.getElementById("kasir-search-santri").value = `${user.ID_Santri} - ${user.Nama}`;
-        document.getElementById("btn-clear-santri")?.classList.remove("hidden");
+        document.getElementById("btn-clear-santri").classList.remove("hidden");
         document.getElementById("kasir-santri-suggestions").classList.add("hidden");
-
-        document.getElementById("sc-id").innerText = user.ID_Santri;
-        document.getElementById("sc-nama").innerText = user.Nama;
-        document.getElementById("sc-kelas").innerText = "Kelas " + (user.Kelas || "-");
-        document.getElementById("sc-saldo").innerText = Format.rp(user.Saldo);
-        document.getElementById("sc-limit").innerText = Number(user.Limit_Harian) > 0
-          ? "Limit: " + Format.rp(user.Limit_Harian) + "/hr"
-          : "Tanpa Limit Harian";
-
-        document.getElementById("selected-santri-card").classList.remove("hidden");
-        this.updateMobileSantriBadge();
-        App.notify("Murid dipilih: " + user.Nama, "success");
+        this.updateSelectedSantriUI();
+        return true;
       },
 
-      updateMobileSantriBadge() {
+      updateSelectedSantriUI() {
+        const u = State.selectedSantri;
+        const card = document.getElementById("selected-santri-card");
         const badge = document.getElementById("mobile-santri-badge");
-        if (!badge) return;
-        if (State.selectedSantri) {
-          badge.innerText = `${State.selectedSantri.Nama} (${Format.rp(State.selectedSantri.Saldo)})`;
-          badge.classList.remove("hidden");
-        } else {
+        if (!u) {
+          card.classList.add("hidden");
           badge.classList.add("hidden");
+          return;
         }
+        document.getElementById("sc-id").textContent = u.ID_Santri;
+        document.getElementById("sc-nama").textContent = u.Nama;
+        document.getElementById("sc-kelas").textContent = "Kelas " + (u.Kelas || "-");
+        document.getElementById("sc-saldo").textContent = Format.rp(u.Saldo);
+        document.getElementById("sc-limit").textContent = Number(u.Limit_Harian) > 0
+          ? "Limit: " + Format.rp(u.Limit_Harian) + "/hr"
+          : "Tanpa limit harian";
+        card.classList.remove("hidden");
+
+        badge.textContent = `${u.Nama.split(" ")[0]} • ${Format.rp(u.Saldo)}`;
+        badge.classList.remove("hidden");
       },
 
       async toggleScanner() {
-        if (this.isScanning) {
+        if (State.isScanning) {
           await this.stopScanner();
-          return;
+        } else {
+          await this.startScanner();
         }
+      },
 
+      async startScanner() {
         const container = document.getElementById("qr-reader-container");
         container.classList.remove("hidden");
-        this.isScanning = true;
+        State.isScanning = true;
 
         try {
-          if (!State.qrScanner) {
-            State.qrScanner = new Html5Qrcode("qr-reader");
-          }
+          State.qrScanner = new Html5Qrcode("qr-reader");
           await State.qrScanner.start(
             { facingMode: "environment" },
             { fps: 10, qrbox: { width: 220, height: 220 }, aspectRatio: 1.0 },
             async (decodedText) => {
-              const cleanId = String(decodedText || "").trim();
-              await this.stopScanner();
-              this.selectSantri(cleanId);
+              const cleanId = decodedText.trim();
+              if (this.selectSantri(cleanId)) {
+                UI.toast("Kartu terbaca: " + cleanId, "success");
+                await this.stopScanner();
+              }
             },
             () => {}
           );
         } catch (err) {
-          this.isScanning = false;
-          container.classList.add("hidden");
-          App.notify("Kamera gagal dibuka: pastikan izin kamera browser diizinkan & memakai HTTPS.", "error");
+          UI.toast("Gagal membuka kamera. Pastikan izin kamera aktif & HTTPS.", "error");
+          await this.stopScanner();
         }
       },
 
       async stopScanner() {
         const container = document.getElementById("qr-reader-container");
-        if (container) container.classList.add("hidden");
-        if (State.qrScanner && this.isScanning) {
+        container.classList.add("hidden");
+        State.isScanning = false;
+        if (State.qrScanner) {
           try {
             await State.qrScanner.stop();
+            State.qrScanner.clear();
           } catch (e) {}
+          State.qrScanner = null;
         }
-        this.isScanning = false;
       },
 
       scrollToMobileCheckout() {
-        const target = document.getElementById("kasir-checkout-mobile");
-        if (target) {
-          target.scrollIntoView({ behavior: "smooth", block: "center" });
-          setTimeout(() => {
-            document.getElementById("kasir-pin-mobile")?.focus();
-          }, 350);
-        }
+        document.getElementById("kasir-checkout-mobile")?.scrollIntoView({ behavior: "smooth" });
       },
 
-      async submitCheckout(source = "desktop") {
+      resetCart() {
+        State.cart = [];
+        State.selectedSantri = null;
+        this.clearSantriSearch();
+        this.updateSelectedSantriUI();
+        document.getElementById("kasir-pin-desktop").value = "";
+        document.getElementById("kasir-pin-mobile").value = "";
+        this.renderProducts();
+        this.renderCart();
+      },
+
+      async submitCheckout(mode) {
         if (!State.selectedSantri) {
-          App.notify("Pilih atau scan kartu murid terlebih dahulu!", "error");
-          return;
+          return UI.toast("Pilih atau scan kartu murid terlebih dahulu!", "error");
         }
         if (State.cart.length === 0) {
-          App.notify("Keranjang belanja masih kosong!", "error");
-          return;
+          return UI.toast("Keranjang belanja masih kosong!", "error");
         }
-
-        const pinInput = document.getElementById(source === "mobile" ? "kasir-pin-mobile" : "kasir-pin-desktop");
-        const pin = String(pinInput?.value || "").trim();
+        const pinInput = document.getElementById(mode === "mobile" ? "kasir-pin-mobile" : "kasir-pin-desktop");
+        const pin = pinInput.value.trim();
         if (!pin) {
-          App.notify("Masukkan PIN murid terlebih dahulu!", "error");
-          pinInput?.focus();
-          return;
+          pinInput.focus();
+          return UI.toast("Masukkan PIN kartu murid!", "error");
         }
 
         const total = State.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-        if (Number(State.selectedSantri.Saldo) < total) {
-          App.notify("Saldo murid tidak cukup! Sisa: " + Format.rp(State.selectedSantri.Saldo), "error");
-          return;
-        }
+        const menuItems = State.cart.filter(c => !c.isManual).map(c => ({ id: c.id, qty: c.qty }));
+        const detailText = State.cart.map(c => `${c.name} (${c.qty}x)`).join(", ");
 
-        const menuItems = State.cart
-          .filter(c => !c.isManual)
-          .map(c => ({ id: c.id, qty: c.qty }));
-
-        const detailText = State.cart
-          .map(c => `${c.name} (${c.qty}x)`)
-          .join(", ");
-
+        UI.showLoader("Memproses pembayaran...");
         try {
           const res = await App.apiCall("PROCESS_JAJAN", {
             idSantri: State.selectedSantri.ID_Santri,
@@ -1272,518 +1211,520 @@
             items: menuItems,
             detailText,
             petugas: "Kasir"
-          }, true, "Memproses pembayaran...");
+          });
 
-          // Optimistic UI Update (Instan tanpa menunggu sync ulang)
-          const userIdx = State.users.findIndex(u => u.ID_Santri === State.selectedSantri.ID_Santri);
-          if (userIdx !== -1) {
-            State.users[userIdx].Saldo = res.sisaSaldo;
-          }
+          // Optimistic UI update: langsung perbarui saldo, stok, dan riwayat tanpa menunggu fetch ulang
+          const uIdx = State.users.findIndex(u => u.ID_Santri === res.idSantri);
+          if (uIdx !== -1) State.users[uIdx].Saldo = res.sisaSaldo;
+
           menuItems.forEach(m => {
-            const pIdx = State.products.findIndex(p => String(p.ID_Produk) === String(m.id));
+            const pIdx = State.products.findIndex(p => p.ID_Produk === m.id);
             if (pIdx !== -1) {
-              State.products[pIdx].Stok = Math.max(0, (Number(State.products[pIdx].Stok) || 0) - m.qty);
+              State.products[pIdx].Stok = Math.max(0, Number(State.products[pIdx].Stok) - m.qty);
             }
           });
+
           State.recentTrx.unshift({
             ID_Trx: res.idTrx,
-            Timestamp: res.timestamp || new Date().toISOString(),
+            Timestamp: res.timestamp,
             ID_Santri: res.idSantri,
             Nama_Santri: res.nama,
             Tipe: "JAJAN",
             Nominal: res.nominal,
-            Detail_Item: res.detailItem,
-            Petugas: res.petugas
+            Detail_Item: res.detailItem
           });
 
-          App.saveToCache();
-          App.notify(`Pembayaran Berhasil! Sisa saldo ${res.nama}: ${Format.rp(res.sisaSaldo)}`, "success");
+          UI.toast(`Berhasil! Sisa saldo ${res.nama}: ${Format.rp(res.sisaSaldo)}`, "success");
           this.resetCart();
-          this.renderProducts();
-          this.renderRecentTrx();
+          this.renderRecent();
+          Bendahara.renderAll();
+          localStorage.setItem(CACHE_KEY, JSON.stringify({
+            namaKantin: State.namaKantin,
+            users: State.users,
+            products: State.products,
+            recentTrx: State.recentTrx,
+            recentSettlements: State.recentSettlements,
+            summary: State.summary
+          }));
         } catch (err) {
-          App.notify("Transaksi Gagal: " + err.message, "error");
+          UI.toast(err.message, "error");
+        } finally {
+          UI.hideLoader();
         }
       },
 
-      resetCart() {
-        State.cart = [];
-        State.selectedSantri = null;
-        document.getElementById("kasir-search-santri").value = "";
-        document.getElementById("btn-clear-santri")?.classList.add("hidden");
-        document.getElementById("selected-santri-card").classList.add("hidden");
-        document.getElementById("kasir-santri-suggestions").classList.add("hidden");
-        const pinDesk = document.getElementById("kasir-pin-desktop");
-        const pinMob = document.getElementById("kasir-pin-mobile");
-        if (pinDesk) pinDesk.value = "";
-        if (pinMob) pinMob.value = "";
-        this.updateMobileSantriBadge();
-        this.renderProducts();
-        this.renderCart();
-      },
-
-      renderRecentTrx() {
-        const list = document.getElementById("kasir-recent-list");
-        if (!list) return;
-        const jajanOnly = State.recentTrx.filter(t => t.Tipe === "JAJAN").slice(0, 6);
-        if (jajanOnly.length === 0) {
-          list.innerHTML = `<p class="text-slate-400 text-xs py-2">Belum ada transaksi jajan terbaru.</p>`;
-          return;
-        }
-        list.innerHTML = jajanOnly.map(t => `
-          <div class="py-2.5 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <p class="font-bold text-slate-800 text-xs truncate">${t.Nama_Santri} <span class="text-slate-400 font-normal">(${t.ID_Santri})</span></p>
-              <p class="text-[11px] text-slate-500 truncate">${t.Detail_Item || "-"} • ${Format.date(t.Timestamp)}</p>
-            </div>
-            <span class="font-extrabold text-rose-600 text-xs shrink-0">-${Format.rp(t.Nominal)}</span>
-          </div>
-        `).join("");
-      }
-    };
-
-    // =========================================================================
-    // 3. MODUL BENDAHARA & ADMIN (TOP-UP, SETTLEMENT, DAFTAR MURID & QR MASSAL)
-    // =========================================================================
-    const Bendahara = {
-      async unlock() {
-        const pin = document.getElementById("admin-pin-input").value.trim();
-        if (!pin) {
-          App.notify("Masukkan PIN Admin!", "error");
-          return;
-        }
-        try {
-          await App.apiCall("VERIFY_ROLE_PIN", { role: "ADMIN", pin }, true, "Memverifikasi PIN Admin...");
-          State.adminUnlocked = true;
-          document.getElementById("bendahara-lock").classList.add("hidden");
-          document.getElementById("bendahara-content").classList.remove("hidden");
-          this.renderDashboard();
-          App.notify("Dashboard Bendahara & Admin terbuka.", "success");
-        } catch (err) {
-          App.notify(err.message, "error");
-        }
-      },
-
-      switchSubTab(name) {
-        document.querySelectorAll(".bendahara-subtab").forEach(el => {
-          el.style.display = "none";
-          el.classList.add("hidden");
-        });
-        const target = document.getElementById("subtab-" + name);
-        if (target) {
-          target.classList.remove("hidden");
-          target.style.display = "";
-        }
-
-        document.querySelectorAll(".sub-nav-btn").forEach(btn => {
-          btn.className = "sub-nav-btn bg-white text-slate-600 border border-slate-200 px-4 py-2 rounded-xl text-sm font-semibold";
-        });
-        const activeBtn = document.getElementById("subbtn-" + name);
-        if (activeBtn) {
-          activeBtn.className = "sub-nav-btn bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-semibold";
-        }
-      },
-
-      renderDashboard() {
-        const s = State.summary || {};
-        document.getElementById("stat-hak-kantin").innerText = Format.rp(s.hakKantinBelumCair);
-        document.getElementById("stat-jajan-today").innerText = Format.rp(s.totalJajanHariIni);
-        document.getElementById("stat-saldo-santri").innerText = Format.rp(s.totalSaldoSantri);
-        document.getElementById("stat-total-settled").innerText = Format.rp(s.totalSettled);
-        document.getElementById("settle-available-display").innerText = Format.rp(s.hakKantinBelumCair);
-
-        const sel = document.getElementById("topup-santri-select");
-        if (sel) {
-          sel.innerHTML = State.users.map(u =>
-            `<option value="${u.ID_Santri}">${u.ID_Santri} - ${u.Nama} (Saldo: ${Format.rp(u.Saldo)})</option>`
-          ).join("");
-        }
-
-        const kelasFilter = document.getElementById("filter-kelas-qr");
-        if (kelasFilter) {
-          const prevVal = kelasFilter.value;
-          const kelasList = [...new Set(State.users.map(u => String(u.Kelas || "-").trim()))].sort();
-          kelasFilter.innerHTML = `<option value="ALL">Semua Kelas (${State.users.length})</option>` +
-            kelasList.map(k => `<option value="${k}">Kelas ${k}</option>`).join("");
-          if ([...kelasFilter.options].some(o => o.value === prevVal)) kelasFilter.value = prevVal;
-        }
-
-        this.renderMutasi();
-        this.renderSettlements();
-        this.renderUsersTable();
-      },
-
-      renderMutasi() {
-        const box = document.getElementById("bendahara-trx-log");
+      renderRecent() {
+        const box = document.getElementById("kasir-recent-list");
         if (!box) return;
-        const q = String(document.getElementById("filter-mutasi-search")?.value || "").toLowerCase().trim();
-        const tipe = document.getElementById("filter-mutasi-tipe")?.value || "ALL";
-
-        const filtered = State.recentTrx.filter(t => {
-          const matchTipe = tipe === "ALL" || t.Tipe === tipe;
-          const matchText = !q ||
-            String(t.Nama_Santri || "").toLowerCase().includes(q) ||
-            String(t.ID_Santri || "").toLowerCase().includes(q) ||
-            String(t.Detail_Item || "").toLowerCase().includes(q);
-          return matchTipe && matchText;
-        });
-
-        if (filtered.length === 0) {
-          box.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">Belum ada riwayat mutasi yang sesuai.</p>`;
+        const list = State.recentTrx.slice(0, 8);
+        if (list.length === 0) {
+          box.innerHTML = `<p class="text-slate-400 text-xs py-2">Belum ada data transaksi.</p>`;
           return;
         }
-
-        box.innerHTML = filtered.map(t => {
+        box.innerHTML = list.map(t => {
           const isTopup = t.Tipe === "TOPUP";
           return `
-            <div class="py-3 flex items-center justify-between gap-3">
+            <div class="py-2.5 flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isTopup ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}">
-                    ${isTopup ? "TOP-UP" : "JAJAN"}
-                  </span>
-                  <span class="font-bold text-slate-800 text-xs sm:text-sm truncate">${t.Nama_Santri} (${t.ID_Santri})</span>
-                </div>
-                <p class="text-xs text-slate-500 mt-0.5 truncate">${t.Detail_Item || "-"} • ${Format.date(t.Timestamp)}</p>
+                <p class="font-bold text-slate-800 text-xs truncate">${t.Nama_Santri} <span class="font-normal text-slate-400">(${t.ID_Santri})</span></p>
+                <p class="text-[11px] text-slate-500 truncate">${t.Detail_Item || t.Tipe} • ${Format.waktu(t.Timestamp)}</p>
               </div>
-              <span class="font-extrabold text-sm shrink-0 ${isTopup ? "text-emerald-600" : "text-rose-600"}">
+              <span class="font-extrabold text-xs shrink-0 ${isTopup ? "text-emerald-600" : "text-rose-600"}">
                 ${isTopup ? "+" : "-"}${Format.rp(t.Nominal)}
               </span>
             </div>
           `;
         }).join("");
-      },
+      }
+    };
 
-      async submitTopup() {
-        const idSantri = document.getElementById("topup-santri-select").value;
-        const nominal = Number(document.getElementById("topup-nominal").value);
-        const metode = document.getElementById("topup-metode").value;
-
-        if (!idSantri || nominal <= 0) {
-          App.notify("Pilih murid dan isi nominal Top-Up dengan benar!", "error");
-          return;
-        }
-
+    // =========================================================================
+    // MODUL 2: BENDAHARA, MURID TERDAFTAR, CETAK ID CARD BIRU & MUTASI
+    // =========================================================================
+    const Bendahara = {
+      async unlock() {
+        const pin = document.getElementById("admin-pin-input").value.trim();
+        if (!pin) return UI.toast("Masukkan PIN Admin", "error");
+        UI.showLoader("Memverifikasi PIN...");
         try {
-          const res = await App.apiCall("PROCESS_TOPUP", {
-            idSantri,
-            nominal,
-            metode,
-            petugas: "Bendahara"
-          }, true, "Menyimpan Top-Up...");
-
-          document.getElementById("topup-nominal").value = "";
-          App.notify(`Top-Up ${Format.rp(nominal)} berhasil! Saldo baru ${res.nama}: ${Format.rp(res.saldoBaru)}`, "success");
-          await App.syncData(false);
+          await App.apiCall("VERIFY_ROLE_PIN", { role: "ADMIN", pin });
+          State.adminUnlocked = true;
+          document.getElementById("admin-lock-screen").style.display = "none";
+          document.getElementById("admin-dashboard-content").style.display = "block";
+          this.renderAll();
+          UI.toast("Akses Admin dibuka", "success");
         } catch (err) {
-          App.notify("Gagal Top-Up: " + err.message, "error");
+          UI.toast(err.message, "error");
+        } finally {
+          UI.hideLoader();
         }
       },
 
-      renderSettlements() {
-        const box = document.getElementById("settlement-history-list");
-        if (!box) return;
-        if (State.recentSettlements.length === 0) {
-          box.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">Belum ada riwayat pencairan dana kantin.</p>`;
-          return;
-        }
-        box.innerHTML = State.recentSettlements.map(s => `
-          <div class="py-3 flex items-center justify-between gap-2">
-            <div>
-              <p class="font-bold text-slate-800 text-xs sm:text-sm">${s.Penerima_Kantin} <span class="text-xs font-normal text-slate-400">(${s.Metode})</span></p>
-              <p class="text-xs text-slate-500">${s.Catatan || "-"} • ${Format.date(s.Timestamp)}</p>
-            </div>
-            <span class="font-extrabold text-blue-700 text-sm">${Format.rp(s.Nominal)}</span>
-          </div>
-        `).join("");
-      },
-
-      async submitSettlement() {
-        const nominal = Number(document.getElementById("settle-nominal").value);
-        const penerima = document.getElementById("settle-penerima").value.trim();
-        const metode = document.getElementById("settle-metode").value;
-        const catatan = document.getElementById("settle-catatan").value.trim();
-
-        if (nominal <= 0 || !penerima) {
-          App.notify("Isi nominal pencairan dan nama penerima kantin!", "error");
-          return;
-        }
-
-        try {
-          await App.apiCall("PROCESS_SETTLEMENT", {
-            nominal,
-            metode,
-            penerima,
-            bendahara: "Bendahara",
-            catatan
-          }, true, "Mencatat pencairan dana...");
-
-          document.getElementById("settle-nominal").value = "";
-          document.getElementById("settle-catatan").value = "";
-          App.notify("Pencairan dana kantin berhasil dicatat!", "success");
-          await App.syncData(false);
-        } catch (err) {
-          App.notify("Gagal mencairkan dana: " + err.message, "error");
-        }
-      },
-
-      getFilteredUsersForMaster() {
-        const q = String(document.getElementById("search-murid-table")?.value || "").toLowerCase().trim();
-        const kelas = document.getElementById("filter-kelas-qr")?.value || "ALL";
-        return State.users.filter(u => {
-          const matchKelas = kelas === "ALL" || String(u.Kelas || "-").trim() === kelas;
-          const matchQ = !q ||
-            String(u.ID_Santri || "").toLowerCase().includes(q) ||
-            String(u.Nama || "").toLowerCase().includes(q) ||
-            String(u.Kelas || "").toLowerCase().includes(q);
-          return matchKelas && matchQ;
+      switchSubTab(subName) {
+        const panels = ["topup", "master", "mutasi", "settlement"];
+        panels.forEach(p => {
+          const el = document.getElementById("admin-sub-" + p);
+          const btn = document.getElementById("subtab-btn-" + p);
+          if (p === subName) {
+            el.style.display = p === "master" || p === "mutasi" ? "block" : "";
+            btn.className = "admin-sub-btn btn-tactile px-3.5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white shrink-0";
+          } else {
+            el.style.display = "none";
+            btn.className = "admin-sub-btn btn-tactile px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 shrink-0";
+          }
         });
       },
 
-      renderUsersTable() {
-        const tbody = document.getElementById("murid-table-body");
-        const countEl = document.getElementById("total-murid-count");
-        const list = this.getFilteredUsersForMaster();
-        if (countEl) countEl.innerText = list.length;
+      renderAll() {
+        document.getElementById("stat-saldo-santri").textContent = Format.rp(State.summary.totalSaldoSantri);
+        document.getElementById("stat-jajan-today").textContent = Format.rp(State.summary.totalJajanHariIni);
+        document.getElementById("stat-hak-kantin").textContent = Format.rp(State.summary.hakKantinBelumCair);
+        document.getElementById("stat-settled").textContent = Format.rp(State.summary.totalSettled);
+        document.getElementById("settle-available-info").textContent = Format.rp(State.summary.hakKantinBelumCair);
+
+        // Isi dropdown Top-Up & filter kelas
+        const topupSel = document.getElementById("topup-santri-select");
+        if (topupSel) {
+          topupSel.innerHTML = State.users.map(u =>
+            `<option value="${u.ID_Santri}">${u.ID_Santri} — ${u.Nama} (${Format.rp(u.Saldo)})</option>`
+          ).join("");
+        }
+
+        const kelasSel = document.getElementById("filter-kelas-santri");
+        if (kelasSel) {
+          const currentVal = kelasSel.value || "ALL";
+          const kelasList = [...new Set(State.users.map(u => String(u.Kelas || "-").trim()))].sort();
+          kelasSel.innerHTML = `<option value="ALL">Semua Kelas (${State.users.length})</option>` +
+            kelasList.map(k => `<option value="${k}">Kelas ${k}</option>`).join("");
+          kelasSel.value = kelasList.includes(currentVal) ? currentVal : "ALL";
+        }
+
+        this.renderRegisteredStudents();
+        this.renderMutasiTable();
+        this.renderTopupLog();
+        this.renderSettlementList();
+      },
+
+      getFilteredStudents() {
+        const kelasFilter = document.getElementById("filter-kelas-santri")?.value || "ALL";
+        const q = (document.getElementById("search-registered-santri")?.value || "").toLowerCase();
+        return State.users.filter(u => {
+          const matchKelas = kelasFilter === "ALL" || String(u.Kelas || "-").trim() === kelasFilter;
+          const matchQuery = String(u.ID_Santri).toLowerCase().includes(q) || String(u.Nama).toLowerCase().includes(q);
+          return matchKelas && matchQuery;
+        });
+      },
+
+      renderRegisteredStudents() {
+        const tbody = document.getElementById("registered-students-tbody");
         if (!tbody) return;
+        const list = this.getFilteredStudents();
+        document.getElementById("total-murid-count").textContent = State.users.length;
 
         if (list.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-xs text-slate-400">Tidak ada data murid yang sesuai.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Tidak ada murid yang cocok.</td></tr>`;
           return;
         }
 
         tbody.innerHTML = list.map(u => `
           <tr class="hover:bg-slate-50">
-            <td class="px-4 py-3 font-mono font-bold text-xs text-blue-700">${u.ID_Santri}</td>
-            <td class="px-4 py-3 font-bold text-slate-800">${u.Nama}</td>
-            <td class="px-4 py-3 text-slate-600">${u.Kelas || "-"}</td>
-            <td class="px-4 py-3 font-extrabold text-emerald-700">${Format.rp(u.Saldo)}</td>
-            <td class="px-4 py-3 text-xs text-slate-500">${Number(u.Limit_Harian) > 0 ? Format.rp(u.Limit_Harian) : "Bebas"}</td>
-            <td class="px-4 py-3 text-center">
-              <button type="button" onclick="Bendahara.openQrModal('${u.ID_Santri}')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold text-xs px-3 py-1.5 rounded-lg inline-flex items-center gap-1">
-                <i data-lucide="qr-code" class="w-3.5 h-3.5"></i> Kartu QR
-              </button>
+            <td class="py-2.5 px-3 font-bold text-blue-700">${u.ID_Santri}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-800">${u.Nama}</td>
+            <td class="py-2.5 px-3 text-slate-600">${u.Kelas || "-"}</td>
+            <td class="py-2.5 px-3 text-right font-extrabold text-emerald-700">${Format.rp(u.Saldo)}</td>
+            <td class="py-2.5 px-3 text-right text-slate-500">${Number(u.Limit_Harian) > 0 ? Format.rp(u.Limit_Harian) : "Bebas"}</td>
+            <td class="py-2.5 px-3 text-center">
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button" onclick="Bendahara.openSingleQrModal('${u.ID_Santri}')" class="btn-tactile bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg font-bold">
+                  Kartu QR
+                </button>
+                <button type="button" onclick="Bendahara.fillEditUser('${u.ID_Santri}')" class="btn-tactile bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-semibold">
+                  Edit
+                </button>
+              </div>
             </td>
           </tr>
         `).join("");
-
-        try { if (window.lucide) lucide.createIcons(); } catch (e) {}
       },
 
-      openQrModal(idSantri) {
-        const user = State.users.find(u => String(u.ID_Santri) === String(idSantri));
-        if (!user) return;
+      buildBlueIdCardHTML(u, qrContainerId) {
+        return `
+          <div class="print-card-item id-card-cr80 rounded-xl overflow-hidden shadow-md border border-blue-800 bg-gradient-to-br from-blue-800 via-blue-600 to-sky-500 text-white p-3.5 flex flex-col justify-between relative">
+            <div class="flex items-center justify-between border-b border-white/25 pb-1.5">
+              <div>
+                <p class="text-[9px] uppercase tracking-widest text-sky-100 font-semibold">Kartu Jajan Cashless</p>
+                <h4 class="text-xs font-extrabold tracking-tight leading-tight">${State.namaKantin}</h4>
+              </div>
+              <span class="bg-white text-blue-800 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow-2xs">${u.ID_Santri}</span>
+            </div>
 
-        document.getElementById("qr-card-kantin").innerText = document.getElementById("header-kantin-name")?.innerText || "Kantin Arabi Cashless";
-        document.getElementById("qr-card-id").innerText = user.ID_Santri;
-        document.getElementById("qr-card-nama").innerText = user.Nama;
-        document.getElementById("qr-card-kelas").innerText = "Kelas " + (user.Kelas || "-");
+            <div class="flex items-center justify-between gap-2.5 my-auto pt-1">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div>
+                  <span class="text-[8px] uppercase text-sky-100 block">Nama Murid</span>
+                  <p class="text-sm font-extrabold leading-tight truncate">${u.Nama}</p>
+                </div>
+                <div class="flex gap-3">
+                  <div>
+                    <span class="text-[8px] uppercase text-sky-100 block">Kelas</span>
+                    <p class="text-[11px] font-bold">${u.Kelas || "-"}</p>
+                  </div>
+                  <div>
+                    <span class="text-[8px] uppercase text-sky-100 block">Status</span>
+                    <p class="text-[11px] font-bold text-emerald-200">${u.Status || "AKTIF"}</p>
+                  </div>
+                </div>
+              </div>
+              <div class="bg-white p-1.5 rounded-lg shadow-xs shrink-0">
+                <div id="${qrContainerId}" class="w-[64px] h-[64px] flex items-center justify-center"></div>
+              </div>
+            </div>
 
-        const qrBox = document.getElementById("qr-code-canvas");
-        qrBox.innerHTML = "";
-        new QRCode(qrBox, {
-          text: String(user.ID_Santri),
-          width: 78,
-          height: 78,
-          colorDark: "#0f172a",
-          colorLight: "#ffffff",
-          correctLevel: QRCode.CorrectLevel.M
-        });
+            <div class="text-[8px] text-sky-100/90 flex justify-between items-center border-t border-white/20 pt-1">
+              <span>Scan QR & masukkan PIN di Kasir</span>
+              <span class="font-bold">ID: ${u.ID_Santri}</span>
+            </div>
+          </div>
+        `;
+      },
 
+      openSingleQrModal(idSantri) {
+        const u = State.users.find(x => x.ID_Santri === idSantri);
+        if (!u) return;
+        document.getElementById("qr-modal-title").textContent = `Kartu Jajan — ${u.Nama} (${u.ID_Santri})`;
+        const grid = document.getElementById("cards-print-grid");
+        const qrId = "qr-single-" + u.ID_Santri;
+        grid.innerHTML = this.buildBlueIdCardHTML(u, qrId);
         document.getElementById("qr-card-modal").classList.remove("hidden");
+
+        setTimeout(() => {
+          const el = document.getElementById(qrId);
+          if (el) new QRCode(el, { text: String(u.ID_Santri), width: 64, height: 64, correctLevel: QRCode.CorrectLevel.M });
+        }, 50);
+      },
+
+      openBulkQrModal() {
+        const list = this.getFilteredStudents();
+        if (list.length === 0) return UI.toast("Tidak ada murid untuk dicetak", "error");
+
+        document.getElementById("qr-modal-title").textContent = `Cetak Massal (${list.length} Kartu ID Card)`;
+        const grid = document.getElementById("cards-print-grid");
+        grid.innerHTML = list.map((u, i) => this.buildBlueIdCardHTML(u, `qr-bulk-${i}`)).join("");
+        document.getElementById("qr-card-modal").classList.remove("hidden");
+
+        setTimeout(() => {
+          list.forEach((u, i) => {
+            const el = document.getElementById(`qr-bulk-${i}`);
+            if (el) new QRCode(el, { text: String(u.ID_Santri), width: 64, height: 64, correctLevel: QRCode.CorrectLevel.M });
+          });
+        }, 80);
       },
 
       closeQrModal() {
         document.getElementById("qr-card-modal").classList.add("hidden");
-        document.body.classList.remove("print-single");
       },
 
-      triggerSinglePrint() {
-        document.body.classList.remove("print-bulk");
-        document.body.classList.add("print-single");
-        window.print();
-      },
-
-      openBulkQrModal() {
-        const list = this.getFilteredUsersForMaster();
-        if (list.length === 0) {
-          App.notify("Tidak ada murid untuk dicetak.", "error");
-          return;
-        }
-
-        const kantinName = document.getElementById("header-kantin-name")?.innerText || "Kantin Arabi Cashless";
-        document.getElementById("bulk-qr-count").innerText = list.length;
-        const container = document.getElementById("bulk-qr-printable-area");
-
-        container.innerHTML = list.map((u, idx) => `
-          <div class="id-card-frame qr-bulk-item bg-gradient-to-br from-blue-700 via-blue-600 to-sky-500 text-white shadow-md border border-blue-400/50 flex flex-col justify-between p-3">
-            <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10 pointer-events-none"></div>
-            <div class="absolute -left-6 -bottom-8 w-24 h-24 rounded-full bg-sky-300/15 pointer-events-none"></div>
-
-            <div class="relative z-10 flex items-center justify-between border-b border-white/25 pb-1.5">
-              <div class="min-w-0">
-                <p class="text-[7px] uppercase tracking-[0.16em] text-blue-100 font-bold leading-none">Kartu Jajan Cashless</p>
-                <h4 class="font-extrabold text-[11px] text-white truncate mt-0.5 leading-tight">${kantinName}</h4>
-              </div>
-              <span class="text-[9px] font-mono font-extrabold bg-white text-blue-800 px-2 py-0.5 rounded-md shadow-sm shrink-0">${u.ID_Santri}</span>
-            </div>
-
-            <div class="relative z-10 flex items-center justify-between gap-2.5 my-auto pt-1">
-              <div class="min-w-0 flex-1 space-y-1">
-                <p class="text-[8px] uppercase tracking-wider text-blue-100 font-semibold">Nama Murid</p>
-                <h5 class="font-extrabold text-[13px] leading-snug text-white break-words line-clamp-2">${u.Nama}</h5>
-                <div class="inline-block bg-blue-950/35 border border-white/20 rounded-md px-2 py-0.5 mt-0.5">
-                  <p class="text-[9px] font-bold text-sky-100 leading-none">Kelas ${u.Kelas || "-"}</p>
-                </div>
-              </div>
-              <div class="bg-white p-1.5 rounded-lg shadow-md shrink-0">
-                <div id="bulk-qr-code-${idx}"></div>
-              </div>
-            </div>
-
-            <div class="relative z-10 flex items-center justify-between text-[7px] text-blue-100/90 pt-1 border-t border-white/15">
-              <span>Scan QR di Kasir Kantin</span>
-              <span class="font-semibold">ID CARD • v0.2</span>
-            </div>
-          </div>
-        `).join("");
-
-        document.getElementById("bulk-qr-modal").classList.remove("hidden");
-
-        setTimeout(() => {
-          list.forEach((u, idx) => {
-            const el = document.getElementById("bulk-qr-code-" + idx);
-            if (el) {
-              new QRCode(el, {
-                text: String(u.ID_Santri),
-                width: 78,
-                height: 78,
-                colorDark: "#0f172a",
-                colorLight: "#ffffff",
-                correctLevel: QRCode.CorrectLevel.M
-              });
-            }
-          });
-        }, 50);
-      },
-
-      closeBulkQrModal() {
-        document.getElementById("bulk-qr-modal").classList.add("hidden");
-        document.body.classList.remove("print-bulk");
-      },
-
-      triggerBulkPrint() {
-        document.body.classList.remove("print-single");
-        document.body.classList.add("print-bulk");
-        window.print();
+      fillEditUser(idSantri) {
+        const u = State.users.find(x => x.ID_Santri === idSantri);
+        if (!u) return;
+        document.getElementById("usr-id").value = u.ID_Santri;
+        document.getElementById("usr-nama").value = u.Nama;
+        document.getElementById("usr-kelas").value = u.Kelas || "";
+        document.getElementById("usr-limit").value = u.Limit_Harian || 0;
+        document.getElementById("usr-status").value = u.Status || "AKTIF";
+        document.getElementById("usr-pin").value = "";
+        UI.toast("Data " + u.Nama + " dimuat ke form edit di bawah", "info");
       },
 
       async saveUser() {
-        const ID_Santri = document.getElementById("m-user-id").value.trim().toUpperCase();
-        const Kelas = document.getElementById("m-user-kelas").value.trim();
-        const Nama = document.getElementById("m-user-nama").value.trim();
-        const Limit_Harian = Number(document.getElementById("m-user-limit").value) || 0;
-        const PIN = document.getElementById("m-user-pin").value.trim();
+        const payload = {
+          ID_Santri: document.getElementById("usr-id").value.trim().toUpperCase(),
+          Nama: document.getElementById("usr-nama").value.trim(),
+          Kelas: document.getElementById("usr-kelas").value.trim(),
+          Saldo: Number(document.getElementById("usr-saldo").value) || 0,
+          Limit_Harian: Number(document.getElementById("usr-limit").value) || 0,
+          PIN: document.getElementById("usr-pin").value.trim(),
+          Status: document.getElementById("usr-status").value
+        };
+        if (!payload.ID_Santri || !payload.Nama) return UI.toast("ID dan Nama wajib diisi", "error");
 
-        if (!ID_Santri || !Nama) {
-          App.notify("ID Murid dan Nama wajib diisi!", "error");
-          return;
-        }
-
+        UI.showLoader("Menyimpan data murid...");
         try {
-          await App.apiCall("SAVE_USER", { ID_Santri, Kelas, Nama, Limit_Harian, PIN }, true, "Menyimpan data murid...");
-          document.getElementById("m-user-id").value = "";
-          document.getElementById("m-user-kelas").value = "";
-          document.getElementById("m-user-nama").value = "";
-          document.getElementById("m-user-limit").value = "";
-          document.getElementById("m-user-pin").value = "";
-          App.notify("Data murid berhasil disimpan!", "success");
+          await App.apiCall("SAVE_USER", payload);
+          UI.toast("Data murid berhasil disimpan", "success");
           await App.syncData(false);
         } catch (err) {
-          App.notify("Gagal menyimpan murid: " + err.message, "error");
+          UI.toast(err.message, "error");
+        } finally {
+          UI.hideLoader();
         }
       },
 
       async saveProduct() {
-        const ID_Produk = document.getElementById("m-prod-id").value.trim().toUpperCase();
-        const Kategori = document.getElementById("m-prod-kat").value.trim() || "Jajanan";
-        const Nama_Item = document.getElementById("m-prod-nama").value.trim();
-        const Harga = Number(document.getElementById("m-prod-harga").value) || 0;
-        const Stok = Number(document.getElementById("m-prod-stok").value) || 0;
+        const payload = {
+          ID_Produk: document.getElementById("prd-id").value.trim().toUpperCase(),
+          Nama_Item: document.getElementById("prd-nama").value.trim(),
+          Harga: Number(document.getElementById("prd-harga").value) || 0,
+          Stok: Number(document.getElementById("prd-stok").value) || 0,
+          Kategori: document.getElementById("prd-kategori").value.trim() || "Jajanan"
+        };
+        if (!payload.Nama_Item || payload.Harga <= 0) return UI.toast("Nama menu dan harga wajib diisi", "error");
 
-        if (!Nama_Item || Harga <= 0) {
-          App.notify("Nama menu dan harga wajib diisi!", "error");
-          return;
-        }
-
+        UI.showLoader("Menyimpan menu...");
         try {
-          await App.apiCall("SAVE_PRODUCT", { ID_Produk, Kategori, Nama_Item, Harga, Stok }, true, "Menyimpan menu jajanan...");
-          document.getElementById("m-prod-id").value = "";
-          document.getElementById("m-prod-kat").value = "";
-          document.getElementById("m-prod-nama").value = "";
-          document.getElementById("m-prod-harga").value = "";
-          document.getElementById("m-prod-stok").value = "";
-          App.notify("Menu jajanan berhasil disimpan!", "success");
+          await App.apiCall("SAVE_PRODUCT", payload);
+          UI.toast("Menu kantin berhasil disimpan", "success");
           await App.syncData(false);
         } catch (err) {
-          App.notify("Gagal menyimpan menu: " + err.message, "error");
+          UI.toast(err.message, "error");
+        } finally {
+          UI.hideLoader();
         }
-      }
-    };
+      },
 
-    // =========================================================================
-    // 4. MODUL PORTAL WALI SANTRI
-    // =========================================================================
-    const Wali = {
-      async checkBalance() {
-        const idSantri = document.getElementById("wali-id-input").value.trim().toUpperCase();
-        const pin = document.getElementById("wali-pin-input").value.trim();
+      async submitTopup() {
+        const idSantri = document.getElementById("topup-santri-select").value;
+        const nominal = Number(document.getElementById("topup-nominal").value) || 0;
+        const metode = document.getElementById("topup-metode").value;
+        const petugas = document.getElementById("topup-petugas").value.trim() || "Bendahara";
 
-        if (!idSantri || !pin) {
-          App.notify("Masukkan ID Santri dan PIN kartu!", "error");
+        if (!idSantri || nominal <= 0) return UI.toast("Pilih murid dan isi nominal top-up", "error");
+
+        UI.showLoader("Menambahkan saldo...");
+        try {
+          const res = await App.apiCall("PROCESS_TOPUP", { idSantri, nominal, metode, petugas });
+          document.getElementById("topup-nominal").value = "";
+          UI.toast(`Top-Up ${res.nama} berhasil! Saldo baru: ${Format.rp(res.saldoBaru)}`, "success");
+          await App.syncData(false);
+        } catch (err) {
+          UI.toast(err.message, "error");
+        } finally {
+          UI.hideLoader();
+        }
+      },
+
+      renderTopupLog() {
+        const box = document.getElementById("admin-trx-table");
+        if (!box) return;
+        const rows = State.recentTrx.slice(0, 12);
+        box.innerHTML = `
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2">Waktu</th>
+                <th class="py-2">Murid</th>
+                <th class="py-2">Keterangan</th>
+                <th class="py-2 text-right">Nominal</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${rows.map(t => `
+                <tr>
+                  <td class="py-2 text-slate-400">${Format.waktu(t.Timestamp)}</td>
+                  <td class="py-2 font-bold text-slate-700">${t.Nama_Santri}</td>
+                  <td class="py-2 text-slate-600">${t.Detail_Item || t.Tipe}</td>
+                  <td class="py-2 text-right font-extrabold ${t.Tipe === "TOPUP" ? "text-emerald-600" : "text-rose-600"}">
+                    ${t.Tipe === "TOPUP" ? "+" : "-"}${Format.rp(t.Nominal)}
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      },
+
+      renderMutasiTable() {
+        const box = document.getElementById("mutasi-table-container");
+        if (!box) return;
+        const typeFilter = document.getElementById("mutasi-filter-type")?.value || "ALL";
+        const q = (document.getElementById("mutasi-search")?.value || "").toLowerCase();
+
+        const filtered = State.recentTrx.filter(t => {
+          const matchType = typeFilter === "ALL" || t.Tipe === typeFilter;
+          const matchQ = String(t.Nama_Santri || "").toLowerCase().includes(q) ||
+                         String(t.ID_Santri || "").toLowerCase().includes(q) ||
+                         String(t.Detail_Item || "").toLowerCase().includes(q);
+          return matchType && matchQ;
+        });
+
+        box.innerHTML = `
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase">
+                <th class="py-2.5 px-3">ID & Waktu</th>
+                <th class="py-2.5 px-3">Murid</th>
+                <th class="py-2.5 px-3">Jenis</th>
+                <th class="py-2.5 px-3">Rincian Item</th>
+                <th class="py-2.5 px-3 text-right">Nominal</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${filtered.length === 0
+                ? `<tr><td colspan="5" class="py-6 text-center text-slate-400">Tidak ada mutasi ditemukan.</td></tr>`
+                : filtered.map(t => {
+                    const isTopup = t.Tipe === "TOPUP";
+                    return `
+                      <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3">
+                          <span class="font-mono text-[10px] text-slate-400 block">${t.ID_Trx || "-"}</span>
+                          <span class="text-slate-700">${Format.waktu(t.Timestamp)}</span>
+                        </td>
+                        <td class="py-2.5 px-3 font-bold text-slate-800">${t.Nama_Santri} <span class="font-normal text-slate-400">(${t.ID_Santri})</span></td>
+                        <td class="py-2.5 px-3">
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isTopup ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}">
+                            ${isTopup ? "TOP-UP (+)" : "JAJAN (-)"}
+                          </span>
+                        </td>
+                        <td class="py-2.5 px-3 text-slate-600">${t.Detail_Item || "-"}</td>
+                        <td class="py-2.5 px-3 text-right font-extrabold ${isTopup ? "text-emerald-600" : "text-rose-600"}">
+                          ${isTopup ? "+" : "-"}${Format.rp(t.Nominal)}
+                        </td>
+                      </tr>
+                    `;
+                  }).join("")}
+            </tbody>
+          </table>
+        `;
+      },
+
+      async submitSettlement() {
+        const nominal = Number(document.getElementById("settle-nominal").value) || 0;
+        const penerima = document.getElementById("settle-penerima").value.trim();
+        const metode = document.getElementById("settle-metode").value;
+        const catatan = document.getElementById("settle-catatan").value.trim();
+
+        if (nominal <= 0 || !penerima) return UI.toast("Nominal dan nama penerima wajib diisi", "error");
+
+        UI.showLoader("Mencatat pencairan dana...");
+        try {
+          await App.apiCall("PROCESS_SETTLEMENT", { nominal, penerima, metode, catatan, bendahara: "Bendahara" });
+          document.getElementById("settle-nominal").value = "";
+          UI.toast("Pencairan dana kantin berhasil dicatat", "success");
+          await App.syncData(false);
+        } catch (err) {
+          UI.toast(err.message, "error");
+        } finally {
+          UI.hideLoader();
+        }
+      },
+
+      renderSettlementList() {
+        const box = document.getElementById("admin-settlement-list");
+        if (!box) return;
+        const list = State.recentSettlements || [];
+        if (list.length === 0) {
+          box.innerHTML = `<p class="text-xs text-slate-400 py-4">Belum ada riwayat pencairan dana.</p>`;
           return;
         }
+        box.innerHTML = `
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2">Waktu</th>
+                <th class="py-2">Penerima</th>
+                <th class="py-2">Catatan</th>
+                <th class="py-2 text-right">Nominal</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${list.map(s => `
+                <tr>
+                  <td class="py-2 text-slate-400">${Format.waktu(s.Timestamp)}</td>
+                  <td class="py-2 font-bold text-slate-700">${s.Penerima_Kantin}</td>
+                  <td class="py-2 text-slate-500">${s.Catatan || "-"}</td>
+                  <td class="py-2 text-right font-extrabold text-blue-600">${Format.rp(s.Nominal)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      }
+    };
 
+    // =========================================================================
+    // MODUL 3: PORTAL WALI MURID
+    // =========================================================================
+    const Wali = {
+      async cekSaldo() {
+        const idSantri = document.getElementById("wali-id-input").value.trim().toUpperCase();
+        const pin = document.getElementById("wali-pin-input").value.trim();
+        if (!idSantri || !pin) return UI.toast("Isi ID Murid dan PIN terlebih dahulu", "error");
+
+        UI.showLoader("Memeriksa data murid...");
         try {
-          const res = await App.apiCall("PORTAL_WALI", { idSantri, pin }, true, "Memuat data santri...");
+          const res = await App.apiCall("PORTAL_WALI", { idSantri, pin });
           const s = res.santri;
-          document.getElementById("wali-res-nama").innerText = s.Nama;
-          document.getElementById("wali-res-kelas").innerText = "Kelas " + (s.Kelas || "-");
-          document.getElementById("wali-res-status").innerText = s.Status || "AKTIF";
-          document.getElementById("wali-res-saldo").innerText = Format.rp(s.Saldo);
-          document.getElementById("wali-res-spent").innerText = Format.rp(s.Terpakai_Hari_Ini);
-          document.getElementById("wali-res-limit").innerText = Number(s.Limit_Harian) > 0 ? Format.rp(s.Limit_Harian) : "Bebas";
+          document.getElementById("wali-nama").textContent = `${s.Nama} (${s.ID_Santri})`;
+          document.getElementById("wali-kelas").textContent = `Kelas ${s.Kelas || "-"} • Status: ${s.Status}`;
+          document.getElementById("wali-saldo").textContent = Format.rp(s.Saldo);
+          document.getElementById("wali-spent-today").textContent = Format.rp(s.Terpakai_Hari_Ini);
+          document.getElementById("wali-limit").textContent = Number(s.Limit_Harian) > 0 ? Format.rp(s.Limit_Harian) + "/hari" : "Tidak dibatasi";
 
-          const list = document.getElementById("wali-trx-list");
-          if (!res.riwayat || res.riwayat.length === 0) {
-            list.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Belum ada riwayat transaksi.</p>`;
-          } else {
-            list.innerHTML = res.riwayat.map(t => {
-              const isTopup = t.Tipe === "TOPUP";
-              return `
-                <div class="py-2.5 flex items-center justify-between gap-2">
-                  <div class="min-w-0">
-                    <p class="font-bold text-slate-800 text-xs truncate">${t.Detail_Item || t.Tipe}</p>
-                    <p class="text-[11px] text-slate-400">${Format.date(t.Timestamp)}</p>
+          const histBox = document.getElementById("wali-history-list");
+          histBox.innerHTML = res.riwayat.length === 0
+            ? `<p class="text-xs text-slate-400 py-3">Belum ada riwayat transaksi.</p>`
+            : res.riwayat.map(t => `
+                <div class="py-2.5 flex justify-between items-center gap-2">
+                  <div>
+                    <p class="font-semibold text-slate-800 text-xs">${t.Detail_Item || t.Tipe}</p>
+                    <p class="text-[11px] text-slate-400">${Format.waktu(t.Timestamp)}</p>
                   </div>
-                  <span class="font-extrabold text-xs shrink-0 ${isTopup ? "text-emerald-600" : "text-rose-600"}">
-                    ${isTopup ? "+" : "-"}${Format.rp(t.Nominal)}
+                  <span class="font-extrabold text-xs ${t.Tipe === "TOPUP" ? "text-emerald-600" : "text-rose-600"}">
+                    ${t.Tipe === "TOPUP" ? "+" : "-"}${Format.rp(t.Nominal)}
                   </span>
                 </div>
-              `;
-            }).join("");
-          }
+              `).join("");
 
-          document.getElementById("wali-result-box").classList.remove("hidden");
+          document.getElementById("wali-result-card").style.display = "block";
         } catch (err) {
-          App.notify(err.message, "error");
+          UI.toast(err.message, "error");
+        } finally {
+          UI.hideLoader();
         }
       }
     };
 
-    window.addEventListener("DOMContentLoaded", () => {
-      App.init();
-    });
+    window.addEventListener("DOMContentLoaded", () => App.init());
   </script>
 </body>
 </html>
