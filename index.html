@@ -861,10 +861,11 @@
 
         // Hanya item dari katalog menu yang dikirim untuk pengurangan stok produk
         const menuItemsOnly = State.cart.filter(c => !c.isManual);
+        const santriIdTarget = State.selectedSantri.ID_Santri;
 
         try {
           const res = await App.apiCall("PROCESS_JAJAN", {
-            idSantri: State.selectedSantri.ID_Santri,
+            idSantri: santriIdTarget,
             pin,
             nominal: total,
             items: menuItemsOnly,
@@ -872,9 +873,40 @@
             petugas: "Kasir Kantin"
           });
 
-          alert(`✅ PEMBAYARAN BERHASIL!\n\nSantri: ${res.nama}\nTotal: ${Format.rp(res.nominal)}\nSisa Saldo: ${Format.rp(res.sisaSaldo)}`);
+          // OPTIMISTIC LOCAL UPDATE (Langsung update layar tanpa tunggu tarik ulang seluruh database!)
+          const uIdx = State.users.findIndex(u => u.ID_Santri === santriIdTarget);
+          if (uIdx !== -1) State.users[uIdx].Saldo = res.sisaSaldo;
+
+          menuItemsOnly.forEach(mItem => {
+            const pIdx = State.products.findIndex(p => p.ID_Produk === mItem.id);
+            if (pIdx !== -1) {
+              State.products[pIdx].Stok = Math.max(0, State.products[pIdx].Stok - mItem.qty);
+            }
+          });
+
+          State.recentTrx.unshift({
+            ID_Trx: res.idTrx,
+            Timestamp: res.timestamp || new Date().toISOString(),
+            ID_Santri: res.idSantri,
+            Nama_Santri: res.nama,
+            Tipe: "JAJAN",
+            Nominal: res.nominal,
+            Detail_Item: res.detailItem,
+            Petugas: res.petugas
+          });
+
+          if (State.summary) {
+            State.summary.totalSaldoSantri = Math.max(0, (State.summary.totalSaldoSantri || 0) - res.nominal);
+            State.summary.totalJajanHariIni = (State.summary.totalJajanHariIni || 0) + res.nominal;
+            State.summary.hakKantinBelumCair = (State.summary.hakKantinBelumCair || 0) + res.nominal;
+          }
+
           this.resetCart();
-          await App.syncData();
+          this.renderProducts();
+          this.renderRecentTrx();
+          Bendahara.renderDashboard();
+
+          alert(`✅ PEMBAYARAN BERHASIL!\n\nSantri: ${res.nama}\nTotal: ${Format.rp(res.nominal)}\nSisa Saldo: ${Format.rp(res.sisaSaldo)}`);
         } catch (err) {
           alert("❌ Transaksi Gagal: " + err.message);
         }
@@ -1068,9 +1100,29 @@
 
         try {
           const res = await App.apiCall("PROCESS_TOPUP", { idSantri, nominal, metode, petugas: "Bendahara" });
-          alert(`✅ Top-Up Berhasil!\nSaldo ${res.nama} sekarang: ${Format.rp(res.saldoBaru)}`);
+          
+          // Update lokal seketika tanpa delay sync ulang
+          const uIdx = State.users.findIndex(u => u.ID_Santri === idSantri);
+          if (uIdx !== -1) State.users[uIdx].Saldo = res.saldoBaru;
+
+          State.recentTrx.unshift({
+            ID_Trx: res.idTrx,
+            Timestamp: res.timestamp || new Date().toISOString(),
+            ID_Santri: res.idSantri,
+            Nama_Santri: res.nama,
+            Tipe: "TOPUP",
+            Nominal: res.nominal,
+            Detail_Item: res.detailItem,
+            Petugas: res.petugas
+          });
+
+          if (State.summary) {
+            State.summary.totalSaldoSantri = (State.summary.totalSaldoSantri || 0) + res.nominal;
+          }
+
           document.getElementById("topup-nominal").value = "";
-          await App.syncData();
+          Bendahara.renderDashboard();
+          alert(`✅ Top-Up Berhasil!\nSaldo ${res.nama} sekarang: ${Format.rp(res.saldoBaru)}`);
         } catch (err) {
           alert("❌ Gagal Top-Up: " + err.message);
         }
