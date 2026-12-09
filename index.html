@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kantin Arabi Cashless v0.2</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- QR Scanner Library -->
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .tab-active { background-color: #059669; color: white; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- TOP NAVBAR -->
+  <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="bg-white/20 p-2 rounded-xl">
+          <i data-lucide="wallet" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 id="header-kantin-name" class="font-bold text-lg leading-tight">Kantin Arabi Cashless</h1>
+            <span class="text-[11px] font-semibold bg-emerald-900/60 px-2 py-0.5 rounded-full border border-emerald-400/30">v0.2.0</span>
+          </div>
+          <p id="sync-status-text" class="text-xs text-emerald-100 flex items-center gap-1.5">
+            <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
+            Menunggu koneksi API...
+          </p>
+        </div>
+      </div>
+
+      <!-- NAVIGATION TABS -->
+      <nav class="flex items-center gap-1.5 bg-emerald-800/70 p-1 rounded-xl">
+        <button onclick="App.switchTab('kasir')" id="nav-kasir" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 bg-white text-emerald-800 shadow-sm">
+          <i data-lucide="store" class="w-4 h-4"></i> Kasir
+        </button>
+        <button onclick="App.switchTab('bendahara')" id="nav-bendahara" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold text-emerald-100 hover:bg-emerald-700/60 transition flex items-center gap-1.5">
+          <i data-lucide="landmark" class="w-4 h-4"></i> Bendahara & Admin
+        </button>
+        <button onclick="App.switchTab('wali')" id="nav-wali" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold text-emerald-100 hover:bg-emerald-700/60 transition flex items-center gap-1.5">
+          <i data-lucide="user-check" class="w-4 h-4"></i> Portal Wali
+        </button>
+        <button onclick="App.openSettingsModal()" title="Pengaturan API" class="p-2 rounded-lg text-emerald-100 hover:bg-emerald-700/60 transition">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- SYNC WARNING BANNER (Muncul jika versi Backend & Frontend berbeda) -->
+  <div id="version-warning" class="hidden bg-amber-500 text-white px-4 py-2 text-center text-sm font-semibold">
+    ⚠️ Peringatan Sinkronisasi: Versi Frontend (0.2.0) berbeda dengan Backend Apps Script (<span id="backend-ver-label"></span>). Harap perbarui keduanya agar tidak terjadi error!
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: MODUL KASIR (POS HYBRID: MENU + KALKULATOR)                  -->
+    <!-- =================================================================== -->
+    <section id="tab-kasir" class="tab-section grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Kiri: Input Belanja (7 Kolom) -->
+      <div class="lg:col-span-7 space-y-4">
+        <!-- Switch Mode Input -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex bg-slate-100 p-1 rounded-xl">
+            <button onclick="Kasir.setInputMode('menu')" id="btn-mode-menu" class="px-4 py-2 rounded-lg text-sm font-bold bg-emerald-600 text-white shadow-sm transition">
+              🍔 Katalog Menu
+            </button>
+            <button onclick="Kasir.setInputMode('manual')" id="btn-mode-manual" class="px-4 py-2 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+              🔢 Input Nominal Bebas
+            </button>
+          </div>
+          <button onclick="App.syncData()" class="text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh Data
+          </button>
+        </div>
+
+        <!-- MODE A: KATALOG MENU -->
+        <div id="kasir-mode-menu" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-bold text-slate-800">Pilih Jajanan</h2>
+            <input type="text" id="search-product" oninput="Kasir.renderProducts()" placeholder="Cari menu..." class="text-sm border border-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-emerald-500">
+          </div>
+          <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[420px] overflow-y-auto pr-1">
+            <!-- Diisi otomatis via JS -->
+          </div>
+        </div>
+
+        <!-- MODE B: INPUT NOMINAL BEBAS (KALKULATOR) -->
+        <div id="kasir-mode-manual" class="hidden bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+          <h2 class="font-bold text-slate-800">Input Nominal Belanja Manual</h2>
+          <div>
+            <label class="text-xs font-semibold text-slate-500 uppercase">Total Nominal (Rp)</label>
+            <input type="number" id="manual-nominal-input" oninput="Kasir.updateManualNominal()" placeholder="Contoh: 7500" class="w-full mt-1 text-3xl font-extrabold text-emerald-700 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:border-emerald-500">
+          </div>
+          <!-- Tombol Cepat Nominal -->
+          <div class="grid grid-cols-4 gap-2">
+            <button onclick="Kasir.addQuickNominal(1000)" class="py-2 bg-slate-100 hover:bg-emerald-50 text-slate-700 font-bold rounded-xl text-sm">+1.000</button>
+            <button onclick="Kasir.addQuickNominal(2000)" class="py-2 bg-slate-100 hover:bg-emerald-50 text-slate-700 font-bold rounded-xl text-sm">+2.000</button>
+            <button onclick="Kasir.addQuickNominal(5000)" class="py-2 bg-slate-100 hover:bg-emerald-50 text-slate-700 font-bold rounded-xl text-sm">+5.000</button>
+            <button onclick="Kasir.addQuickNominal(10000)" class="py-2 bg-slate-100 hover:bg-emerald-50 text-slate-700 font-bold rounded-xl text-sm">+10.000</button>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-500 uppercase">Catatan Jajanan (Opsional)</label>
+            <input type="text" id="manual-note-input" placeholder="Misal: Bakso + Kerupuk" class="w-full mt-1 text-sm border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-emerald-500">
+          </div>
+        </div>
+
+        <!-- Riwayat 5 Transaksi Terakhir Kasir -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+          <h3 class="font-bold text-sm text-slate-700 mb-3 flex items-center gap-2">
+            <i data-lucide="history" class="w-4 h-4 text-emerald-600"></i> Transaksi Terbaru
+          </h3>
+          <div id="kasir-recent-list" class="divide-y divide-slate-100 text-sm">
+            <p class="text-slate-400 text-xs py-2">Belum ada data transaksi.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kanan: Keranjang & Identifikasi Santri (5 Kolom) -->
+      <div class="lg:col-span-5 space-y-4">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4 sticky top-20">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="shopping-bag" class="w-5 h-5 text-emerald-600"></i> Pembayaran Santri
+            </h2>
+            <button onclick="Kasir.resetCart()" class="text-xs text-rose-600 hover:underline font-semibold">Reset</button>
+          </div>
+
+          <!-- Pencarian / Scan Santri -->
+          <div class="space-y-2">
+            <label class="text-xs font-bold text-slate-500 uppercase">1. Pilih / Scan Kartu Santri</label>
+            <div class="flex gap-2">
+              <input type="text" id="kasir-search-santri" oninput="Kasir.searchSantri()" placeholder="Ketik ID (S001) atau Nama..." class="flex-1 text-sm border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:border-emerald-500">
+              <button onclick="Kasir.toggleScanner()" class="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 text-sm font-semibold">
+                <i data-lucide="qr-code" class="w-4 h-4"></i> Scan
+              </button>
+            </div>
+            <!-- Area Kamera QR -->
+            <div id="qr-reader-container" class="hidden rounded-xl overflow-hidden border border-slate-300 bg-black">
+              <div id="qr-reader" class="w-full"></div>
+              <button onclick="Kasir.stopScanner()" class="w-full bg-rose-600 text-white text-xs py-2 font-bold">Tutup Kamera</button>
+            </div>
+            <!-- Dropdown Hasil Pencarian Santri -->
+            <div id="kasir-santri-suggestions" class="hidden bg-white border border-slate-200 rounded-xl shadow-lg max-h-40 overflow-y-auto divide-y divide-slate-100"></div>
+          </div>
+
+          <!-- Kartu Info Santri Terpilih -->
+          <div id="selected-santri-card" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3.5">
+            <div class="flex justify-between items-start">
+              <div>
+                <span id="sc-id" class="text-[11px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded">S001</span>
+                <h4 id="sc-nama" class="font-bold text-slate-900 mt-1">Ahmad Fauzi</h4>
+                <p id="sc-kelas" class="text-xs text-slate-600">Kelas 7A</p>
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] text-slate-500 block">Sisa Saldo</span>
+                <span id="sc-saldo" class="font-extrabold text-lg text-emerald-700">Rp 50.000</span>
+                <span id="sc-limit" class="text-[11px] text-amber-700 font-semibold block">Limit: Rp 15.000/hr</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rincian Keranjang (Mode Menu) -->
+          <div id="cart-items-box" class="space-y-2 max-h-44 overflow-y-auto border-t border-b border-slate-100 py-3">
+            <p class="text-xs text-slate-400 text-center py-2">Keranjang masih kosong</p>
+          </div>
+
+          <!-- Total Tagihan -->
+          <div class="flex items-center justify-between bg-slate-900 text-white p-4 rounded-xl">
+            <span class="text-sm font-medium text-slate-300">Total Bayar</span>
+            <span id="kasir-total-display" class="text-2xl font-extrabold text-emerald-400">Rp 0</span>
+          </div>
+
+          <!-- Input PIN & Tombol Bayar -->
+          <div class="space-y-3 pt-1">
+            <div>
+              <label class="text-xs font-bold text-slate-500 uppercase">2. Masukkan PIN Santri</label>
+              <input type="password" id="kasir-santri-pin" maxlength="6" inputmode="numeric" placeholder="••••" class="w-full mt-1 text-center tracking-[0.5em] font-bold text-lg border border-slate-300 rounded-xl py-2.5 focus:outline-none focus:border-emerald-500">
+            </div>
+            <button onclick="Kasir.submitCheckout()" id="btn-checkout" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+              <i data-lucide="check-circle" class="w-5 h-5"></i> Proses Pembayaran
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: MODUL BENDAHARA & ADMIN (TOP-UP, SETTLEMENT KANTIN, MASTER)  -->
+    <!-- =================================================================== -->
+    <section id="tab-bendahara" class="tab-section hidden space-y-6">
+      
+      <!-- Lock Screen Bendahara -->
+      <div id="bendahara-lock" class="max-w-md mx-auto bg-white p-8 rounded-2xl shadow-sm border border-slate-200 text-center space-y-4 my-8">
+        <div class="w-14 h-14 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto">
+          <i data-lucide="lock" class="w-7 h-7"></i>
+        </div>
+        <h2 class="text-xl font-bold text-slate-800">Akses Bendahara & Admin</h2>
+        <p class="text-sm text-slate-500">Masukkan PIN Admin untuk mengelola Top-Up, Pencairan Dana Kantin, dan Data Master.</p>
+        <input type="password" id="admin-pin-input" maxlength="6" inputmode="numeric" placeholder="••••••" class="w-full text-center tracking-[0.5em] text-xl font-bold border border-slate-300 rounded-xl py-3">
+        <button onclick="Bendahara.unlock()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition">Buka Dashboard</button>
+      </div>
+
+      <!-- Konten Dashboard Bendahara (Terbuka setelah PIN valid) -->
+      <div id="bendahara-content" class="hidden space-y-6">
+        
+        <!-- 4 Kartu Ringkasan Keuangan -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <span class="text-xs font-bold text-slate-400 uppercase">Hak Kantin (Belum Cair)</span>
+            <h3 id="stat-hak-kantin" class="text-2xl font-extrabold text-amber-600 mt-1">Rp 0</h3>
+            <p class="text-xs text-slate-500 mt-1">Siap ditarik petugas kantin</p>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <span class="text-xs font-bold text-slate-400 uppercase">Omzet Jajan Hari Ini</span>
+            <h3 id="stat-jajan-today" class="text-2xl font-extrabold text-emerald-600 mt-1">Rp 0</h3>
+            <p class="text-xs text-slate-500 mt-1">Transaksi belanja santri hari ini</p>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <span class="text-xs font-bold text-slate-400 uppercase">Total Saldo Santri</span>
+            <h3 id="stat-saldo-santri" class="text-2xl font-extrabold text-slate-800 mt-1">Rp 0</h3>
+            <p class="text-xs text-slate-500 mt-1">Sisa deposit di seluruh kartu</p>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <span class="text-xs font-bold text-slate-400 uppercase">Total Sudah Dicairkan</span>
+            <h3 id="stat-total-settled" class="text-2xl font-extrabold text-blue-600 mt-1">Rp 0</h3>
+            <p class="text-xs text-slate-500 mt-1">Akumulasi setoran ke kantin</p>
+          </div>
+        </div>
+
+        <!-- Sub-Navigasi Bendahara -->
+        <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+          <button onclick="Bendahara.switchSubTab('topup')" class="sub-nav-btn bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-semibold">➕ Top-Up Saldo Santri</button>
+          <button onclick="Bendahara.switchSubTab('settlement')" class="sub-nav-btn bg-white text-slate-600 border border-slate-200 px-4 py-2 rounded-xl text-sm font-semibold">💸 Pencairan Dana Kantin</button>
+          <button onclick="Bendahara.switchSubTab('master')" class="sub-nav-btn bg-white text-slate-600 border border-slate-200 px-4 py-2 rounded-xl text-sm font-semibold">⚙️ Data Santri & Menu</button>
+        </div>
+
+        <!-- SUB-TAB A: TOP-UP SALDO -->
+        <div id="subtab-topup" class="bendahara-subtab grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <h3 class="font-bold text-lg text-slate-800">Form Top-Up Saldo Santri</h3>
+            <div>
+              <label class="text-xs font-bold text-slate-500 uppercase">Pilih Santri</label>
+              <select id="topup-santri-select" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2.5 bg-white"></select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-500 uppercase">Nominal Top-Up (Rp)</label>
+              <input type="number" id="topup-nominal" placeholder="Contoh: 50000" class="w-full mt-1 text-lg font-bold border border-slate-300 rounded-xl px-3 py-2.5">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-500 uppercase">Metode Pembayaran</label>
+              <select id="topup-metode" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2.5 bg-white">
+                <option value="Tunai">Tunai (Cash)</option>
+                <option value="Transfer Bank">Transfer Wali Santri</option>
+              </select>
+            </div>
+            <button onclick="Bendahara.submitTopup()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition">Simpan Top-Up</button>
+          </div>
+          <div class="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="font-bold text-lg text-slate-800 mb-3">Log Mutasi Terbaru (Top-Up & Jajan)</h3>
+            <div id="bendahara-trx-log" class="divide-y divide-slate-100 max-h-96 overflow-y-auto text-sm"></div>
+          </div>
+        </div>
+
+        <!-- SUB-TAB B: PENCAIRAN / SETTLEMENT KE PETUGAS KANTIN -->
+        <div id="subtab-settlement" class="bendahara-subtab hidden grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-xl">
+              <span class="text-xs text-amber-800 font-semibold block">Dana Belanja Kantin Tersedia:</span>
+              <span id="settle-available-display" class="text-xl font-extrabold text-amber-700">Rp 0</span>
+            </div>
+            <h3 class="font-bold text-lg text-slate-800">Penarikan / Pencairan ke Kantin</h3>
+            <div>
+              <label class="text-xs font-bold text-slate-500 uppercase">Nominal Dicairkan (Rp)</label>
+              <input type="number" id="settle-nominal" placeholder="Masukkan nominal..." class="w-full mt-1 text-lg font-bold border border-slate-300 rounded-xl px-3 py-2.5">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-500 uppercase">Nama Petugas Kantin (Penerima)</label>
+              <input type="text" id="settle-penerima" placeholder="Misal: Ibu Fatimah" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-500 uppercase">Metode Penyerahan</label>
+              <select id="settle-metode" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2.5 bg-white">
+                <option value="Tunai">Tunai (Serah Terima Langsung)</option>
+                <option value="Transfer Rekening Kantin">Transfer Rekening Kantin</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-500 uppercase">Catatan / Keterangan</label>
+              <input type="text" id="settle-catatan" placeholder="Misal: Pencairan omzet pekan ke-1" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+            </div>
+            <button onclick="Bendahara.submitSettlement()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl transition">Cairkan Dana ke Kantin</button>
+          </div>
+          <div class="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="font-bold text-lg text-slate-800 mb-3">Riwayat Pencairan Dana Kantin</h3>
+            <div id="settlement-history-list" class="divide-y divide-slate-100 max-h-96 overflow-y-auto text-sm"></div>
+          </div>
+        </div>
+
+        <!-- SUB-TAB C: MASTER DATA SANTRI & MENU -->
+        <div id="subtab-master" class="bendahara-subtab hidden grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Form Tambah/Edit Santri -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <h3 class="font-bold text-lg text-slate-800">Tambah / Update Data Santri</h3>
+            <div class="grid grid-cols-2 gap-3">
+              <input type="text" id="m-user-id" placeholder="ID Santri (Misal: S004)" class="text-sm border border-slate-300 rounded-xl px-3 py-2">
+              <input type="text" id="m-user-kelas" placeholder="Kelas (Misal: 7B)" class="text-sm border border-slate-300 rounded-xl px-3 py-2">
+            </div>
+            <input type="text" id="m-user-nama" placeholder="Nama Lengkap Santri" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2">
+            <div class="grid grid-cols-2 gap-3">
+              <input type="number" id="m-user-limit" placeholder="Limit Harian (0 = bebas)" class="text-sm border border-slate-300 rounded-xl px-3 py-2">
+              <input type="text" id="m-user-pin" maxlength="6" placeholder="PIN Baru (4-6 digit)" class="text-sm border border-slate-300 rounded-xl px-3 py-2">
+            </div>
+            <button onclick="Bendahara.saveUser()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-xl text-sm">Simpan Data Santri</button>
+          </div>
+
+          <!-- Form Tambah/Edit Produk Menu -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <h3 class="font-bold text-lg text-slate-800">Tambah / Update Menu Jajanan</h3>
+            <div class="grid grid-cols-2 gap-3">
+              <input type="text" id="m-prod-id" placeholder="Kode (Otomatis jika kosong)" class="text-sm border border-slate-300 rounded-xl px-3 py-2">
+              <input type="text" id="m-prod-kat" placeholder="Kategori (Makanan/Minuman)" class="text-sm border border-slate-300 rounded-xl px-3 py-2">
+            </div>
+            <input type="text" id="m-prod-nama" placeholder="Nama Menu Jajanan" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2">
+            <div class="grid grid-cols-2 gap-3">
+              <input type="number" id="m-prod-harga" placeholder="Harga (Rp)" class="text-sm border border-slate-300 rounded-xl px-3 py-2">
+              <input type="number" id="m-prod-stok" placeholder="Stok Tersedia" class="text-sm border border-slate-300 rounded-xl px-3 py-2">
+            </div>
+            <button onclick="Bendahara.saveProduct()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-xl text-sm">Simpan Menu Jajanan</button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: PORTAL WALI SANTRI (CEK SALDO & RIWAYAT MANDIRI)             -->
+    <!-- =================================================================== -->
+    <section id="tab-wali" class="tab-section hidden max-w-xl mx-auto">
+      <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+        <div class="text-center">
+          <h2 class="text-xl font-bold text-slate-800">Portal Wali Santri</h2>
+          <p class="text-sm text-slate-500">Pantau sisa uang saku dan riwayat jajanan putra/putri Anda secara real-time.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-slate-500 uppercase">ID / NIS Santri</label>
+            <input type="text" id="wali-id-input" placeholder="Contoh: S001" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2.5 uppercase">
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-500 uppercase">PIN Kartu</label>
+            <input type="password" id="wali-pin-input" maxlength="6" inputmode="numeric" placeholder="••••" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+          </div>
+        </div>
+        <button onclick="Wali.checkBalance()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition">Cek Saldo & Mutasi</button>
+
+        <!-- Hasil Pencarian Wali -->
+        <div id="wali-result-box" class="hidden pt-4 border-t border-slate-100 space-y-4">
+          <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-5 rounded-2xl shadow-md">
+            <div class="flex justify-between items-start">
+              <div>
+                <p id="wali-res-nama" class="font-bold text-lg">Nama Santri</p>
+                <p id="wali-res-kelas" class="text-xs text-emerald-100">Kelas</p>
+              </div>
+              <span id="wali-res-status" class="text-xs bg-white/20 px-2.5 py-1 rounded-full font-semibold">AKTIF</span>
+            </div>
+            <div class="mt-4">
+              <span class="text-xs text-emerald-100 block">Sisa Saldo Uang Saku</span>
+              <span id="wali-res-saldo" class="text-3xl font-extrabold">Rp 0</span>
+            </div>
+            <div class="mt-3 pt-3 border-t border-white/20 flex justify-between text-xs">
+              <span>Terpakai Hari Ini: <strong id="wali-res-spent">Rp 0</strong></span>
+              <span>Limit Harian: <strong id="wali-res-limit">Rp 0</strong></span>
+            </div>
+          </div>
+
+          <div>
+            <h4 class="font-bold text-sm text-slate-700 mb-2">20 Aktivitas Terakhir</h4>
+            <div id="wali-trx-list" class="divide-y divide-slate-100 max-h-72 overflow-y-auto text-sm"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL PENGATURAN API URL -->
+  <div id="settings-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white max-w-md w-full rounded-2xl p-6 shadow-xl space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-lg text-slate-800">Koneksi Backend Apps Script</h3>
+        <button onclick="App.closeSettingsModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-500">Tempel URL Web App Google Apps Script (berakhiran <code>/exec</code>) untuk menghubungkan database spreadsheet.</p>
+      <div>
+        <label class="text-xs font-bold text-slate-600">Web App URL</label>
+        <input type="url" id="api-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full mt-1 text-xs border border-slate-300 rounded-xl p-3">
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="App.saveApiUrl()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">Simpan & Uji Koneksi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOADING OVERLAY -->
+  <div id="loading-overlay" class="hidden fixed inset-0 bg-white/70 backdrop-blur-[1px] z-50 flex flex-col items-center justify-center">
+    <div class="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
+    <p id="loading-text" class="text-sm font-bold text-slate-700 mt-3">Memproses data...</p>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT MODULAR (V0.2.0)                                           -->
+  <!-- ===================================================================== -->
+  <script>
+    const FRONTEND_VERSION = "0.2.0";
+    // Opsional: Isi URL di bawah ini jika ingin langsung tertanam permanen saat deploy ke Vercel
+    const DEFAULT_API_URL = ""; 
+
+    const State = {
+      apiUrl: localStorage.getItem("kantin_arabi_api_url") || DEFAULT_API_URL,
+      users: [],
+      products: [],
+      recentTrx: [],
+      recentSettlements: [],
+      summary: {},
+      kasirMode: "menu", // 'menu' atau 'manual'
+      cart: [],
+      selectedSantri: null,
+      adminUnlocked: false,
+      qrScanner: null
+    };
+
+    const Format = {
+      rp: (num) => "Rp " + (Number(num) || 0).toLocaleString("id-ID"),
+      date: (iso) => {
+        if (!iso) return "-";
+        const d = new Date(iso);
+        return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+      }
+    };
+
+    // =========================================================================
+    // MODUL CORE & KONEKTIVITAS API
+    // =========================================================================
+    const App = {
+      init() {
+        lucide.createIcons();
+        if (!State.apiUrl) {
+          this.openSettingsModal();
+        } else {
+          this.syncData();
+        }
+      },
+
+      async apiCall(action, payload = {}, showLoader = true) {
+        if (!State.apiUrl) {
+          this.openSettingsModal();
+          throw new Error("URL Backend Apps Script belum diatur.");
+        }
+        if (showLoader) this.setLoading(true);
+
+        try {
+          // Menggunakan text/plain agar bebas dari CORS Preflight Error di Apps Script
+          const res = await fetch(State.apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action, payload })
+          });
+          const json = await res.json();
+
+          // Cek Sinkronisasi Versi
+          if (json.version && json.version !== FRONTEND_VERSION) {
+            document.getElementById("backend-ver-label").innerText = json.version;
+            document.getElementById("version-warning").classList.remove("hidden");
+          } else {
+            document.getElementById("version-warning").classList.add("hidden");
+          }
+
+          if (!json.success) throw new Error(json.message || "Terjadi kesalahan pada server.");
+          return json.data;
+        } finally {
+          if (showLoader) this.setLoading(false);
+        }
+      },
+
+      async syncData() {
+        try {
+          const data = await this.apiCall("GET_INIT_DATA");
+          State.users = data.users || [];
+          State.products = data.products || [];
+          State.recentTrx = data.recentTrx || [];
+          State.recentSettlements = data.recentSettlements || [];
+          State.summary = data.summary || {};
+
+          document.getElementById("header-kantin-name").innerText = data.namaKantin || "Kantin Arabi Cashless";
+          document.getElementById("sync-dot").className = "w-2 h-2 rounded-full bg-emerald-300 inline-block";
+          document.getElementById("sync-status-text").innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-300 inline-block"></span> Terhubung • Sync ${new Date().toLocaleTimeString("id-ID", {hour:'2-digit', minute:'2-digit'})}`;
+
+          Kasir.renderProducts();
+          Kasir.renderRecentTrx();
+          Bendahara.renderDashboard();
+        } catch (err) {
+          document.getElementById("sync-dot").className = "w-2 h-2 rounded-full bg-rose-400 inline-block";
+          document.getElementById("sync-status-text").innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400 inline-block"></span> Gagal terhubung`;
+          alert("Gagal sinkronisasi: " + err.message);
+        }
+      },
+
+      switchTab(tabName) {
+        document.querySelectorAll(".tab-section").forEach(el => el.classList.add("hidden"));
+        document.getElementById("tab-" + tabName).classList.remove("hidden");
+
+        document.querySelectorAll(".nav-btn").forEach(btn => {
+          btn.className = "nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold text-emerald-100 hover:bg-emerald-700/60 transition flex items-center gap-1.5";
+        });
+        document.getElementById("nav-" + tabName).className = "nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 bg-white text-emerald-800 shadow-sm";
+      },
+
+      openSettingsModal() {
+        document.getElementById("api-url-input").value = State.apiUrl;
+        document.getElementById("settings-modal").classList.remove("hidden");
+      },
+
+      closeSettingsModal() {
+        document.getElementById("settings-modal").classList.add("hidden");
+      },
+
+      saveApiUrl() {
+        const url = document.getElementById("api-url-input").value.trim();
+        if (!url.startsWith("https://script.google.com/")) {
+          return alert("URL tidak valid. Pastikan diawali https://script.google.com/...");
+        }
+        State.apiUrl = url;
+        localStorage.setItem("kantin_arabi_api_url", url);
+        this.closeSettingsModal();
+        this.syncData();
+      },
+
+      setLoading(show, text = "Memproses data...") {
+        document.getElementById("loading-text").innerText = text;
+        document.getElementById("loading-overlay").classList.toggle("hidden", !show);
+      }
+    };
+
+    // =========================================================================
+    // MODUL KASIR (POS HYBRID)
+    // =========================================================================
+    const Kasir = {
+      setInputMode(mode) {
+        State.kasirMode = mode;
+        document.getElementById("kasir-mode-menu").classList.toggle("hidden", mode !== "menu");
+        document.getElementById("kasir-mode-manual").classList.toggle("hidden", mode !== "manual");
+
+        document.getElementById("btn-mode-menu").className = mode === "menu" 
+          ? "px-4 py-2 rounded-lg text-sm font-bold bg-emerald-600 text-white shadow-sm transition"
+          : "px-4 py-2 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+        document.getElementById("btn-mode-manual").className = mode === "manual"
+          ? "px-4 py-2 rounded-lg text-sm font-bold bg-emerald-600 text-white shadow-sm transition"
+          : "px-4 py-2 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+
+        this.updateTotalDisplay();
+      },
+
+      renderProducts() {
+        const query = document.getElementById("search-product").value.toLowerCase();
+        const grid = document.getElementById("product-grid");
+        const filtered = State.products.filter(p => p.Nama_Item.toLowerCase().includes(query));
+
+        if (filtered.length === 0) {
+          grid.innerHTML = `<p class="col-span-full text-center text-slate-400 text-sm py-6">Menu tidak ditemukan.</p>`;
+          return;
+        }
+
+        grid.innerHTML = filtered.map(p => {
+          const habis = p.Stok <= 0;
+          return `
+            <button onclick="Kasir.addToCart('${p.ID_Produk}')" ${habis ? "disabled" : ""} 
+              class="text-left p-3.5 rounded-xl border ${habis ? 'bg-slate-100 border-slate-200 opacity-50 cursor-not-allowed' : 'bg-white border-slate-200 hover:border-emerald-500 hover:shadow-sm'} transition flex flex-col justify-between">
+              <div>
+                <span class="text-[10px] font-bold uppercase text-slate-400">${p.Kategori}</span>
+                <h4 class="font-bold text-sm text-slate-800 line-clamp-2 mt-0.5">${p.Nama_Item}</h4>
+              </div>
+              <div class="mt-3 flex items-center justify-between">
+                <span class="font-extrabold text-emerald-700 text-sm">${Format.rp(p.Harga)}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full ${habis ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}">Stok: ${p.Stok}</span>
+              </div>
+            </button>
+          `;
+        }).join("");
+      },
+
+      addToCart(productId) {
+        const prod = State.products.find(p => p.ID_Produk === productId);
+        if (!prod || prod.Stok <= 0) return;
+
+        const existing = State.cart.find(c => c.id === productId);
+        if (existing) {
+          if (existing.qty >= prod.Stok) return alert("Stok tidak mencukupi!");
+          existing.qty += 1;
+        } else {
+          State.cart.push({ id: prod.ID_Produk, nama: prod.Nama_Item, harga: prod.Harga, qty: 1 });
+        }
+        this.renderCart();
+      },
+
+      changeQty(productId, delta) {
+        const idx = State.cart.findIndex(c => c.id === productId);
+        if (idx === -1) return;
+        State.cart[idx].qty += delta;
+        if (State.cart[idx].qty <= 0) State.cart.splice(idx, 1);
+        this.renderCart();
+      },
+
+      renderCart() {
+        const box = document.getElementById("cart-items-box");
+        if (State.cart.length === 0) {
+          box.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">Keranjang masih kosong</p>`;
+        } else {
+          box.innerHTML = State.cart.map(item => `
+            <div class="flex items-center justify-between text-sm bg-slate-50 p-2 rounded-lg">
+              <div class="flex-1">
+                <p class="font-bold text-slate-800 text-xs">${item.nama}</p>
+                <p class="text-[11px] text-slate-500">${Format.rp(item.harga)} x ${item.qty}</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="Kasir.changeQty('${item.id}', -1)" class="w-6 h-6 rounded bg-slate-200 font-bold text-xs">-</button>
+                <span class="font-bold text-xs w-4 text-center">${item.qty}</span>
+                <button onclick="Kasir.changeQty('${item.id}', 1)" class="w-6 h-6 rounded bg-emerald-600 text-white font-bold text-xs">+</button>
+              </div>
+            </div>
+          `).join("");
+        }
+        this.updateTotalDisplay();
+      },
+
+      addQuickNominal(amount) {
+        const input = document.getElementById("manual-nominal-input");
+        input.value = (Number(input.value) || 0) + amount;
+        this.updateTotalDisplay();
+      },
+
+      updateManualNominal() {
+        this.updateTotalDisplay();
+      },
+
+      getTotalAmount() {
+        if (State.kasirMode === "menu") {
+          return State.cart.reduce((sum, item) => sum + (item.harga * item.qty), 0);
+        } else {
+          return Number(document.getElementById("manual-nominal-input").value) || 0;
+        }
+      },
+
+      updateTotalDisplay() {
+        document.getElementById("kasir-total-display").innerText = Format.rp(this.getTotalAmount());
+      },
+
+      searchSantri() {
+        const q = document.getElementById("kasir-search-santri").value.trim().toLowerCase();
+        const box = document.getElementById("kasir-santri-suggestions");
+        if (!q) {
+          box.classList.add("hidden");
+          return;
+        }
+        const matches = State.users.filter(u => 
+          u.ID_Santri.toLowerCase().includes(q) || u.Nama.toLowerCase().includes(q)
+        ).slice(0, 6);
+
+        if (matches.length === 0) {
+          box.innerHTML = `<div class="p-3 text-xs text-slate-400">Santri tidak ditemukan</div>`;
+        } else {
+          box.innerHTML = matches.map(u => `
+            <button onclick="Kasir.selectSantri('${u.ID_Santri}')" class="w-full text-left px-3 py-2 hover:bg-emerald-50 flex justify-between items-center text-xs">
+              <div>
+                <span class="font-bold text-slate-800">${u.Nama}</span>
+                <span class="text-slate-400 ml-1">(${u.ID_Santri} - ${u.Kelas})</span>
+              </div>
+              <span class="font-bold text-emerald-700">${Format.rp(u.Saldo)}</span>
+            </button>
+          `).join("");
+        }
+        box.classList.remove("hidden");
+      },
+
+      selectSantri(idSantri) {
+        const user = State.users.find(u => u.ID_Santri.toUpperCase() === idSantri.toUpperCase());
+        if (!user) return alert("ID Santri tidak ditemukan di database!");
+
+        State.selectedSantri = user;
+        document.getElementById("kasir-santri-suggestions").classList.add("hidden");
+        document.getElementById("kasir-search-santri").value = `${user.ID_Santri} - ${user.Nama}`;
+
+        document.getElementById("sc-id").innerText = user.ID_Santri;
+        document.getElementById("sc-nama").innerText = user.Nama;
+        document.getElementById("sc-kelas").innerText = "Kelas " + user.Kelas;
+        document.getElementById("sc-saldo").innerText = Format.rp(user.Saldo);
+        document.getElementById("sc-limit").innerText = user.Limit_Harian > 0 ? `Limit: ${Format.rp(user.Limit_Harian)}/hr` : "Tanpa Limit Harian";
+        document.getElementById("selected-santri-card").classList.remove("hidden");
+      },
+
+      toggleScanner() {
+        const container = document.getElementById("qr-reader-container");
+        if (!container.classList.contains("hidden")) {
+          this.stopScanner();
+          return;
+        }
+        container.classList.remove("hidden");
+        State.qrScanner = new Html5Qrcode("qr-reader");
+        State.qrScanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => {
+            this.stopScanner();
+            this.selectSantri(decodedText.trim());
+          }
+        ).catch(err => {
+          alert("Kamera tidak dapat diakses: " + err);
+          container.classList.add("hidden");
+        });
+      },
+
+      stopScanner() {
+        if (State.qrScanner) {
+          State.qrScanner.stop().catch(() => {});
+          State.qrScanner = null;
+        }
+        document.getElementById("qr-reader-container").classList.add("hidden");
+      },
+
+      resetCart() {
+        State.cart = [];
+        State.selectedSantri = null;
+        document.getElementById("kasir-search-santri").value = "";
+        document.getElementById("kasir-santri-pin").value = "";
+        document.getElementById("manual-nominal-input").value = "";
+        document.getElementById("manual-note-input").value = "";
+        document.getElementById("selected-santri-card").classList.add("hidden");
+        this.renderCart();
+      },
+
+      async submitCheckout() {
+        if (!State.selectedSantri) return alert("Pilih santri terlebih dahulu!");
+        const total = this.getTotalAmount();
+        if (total <= 0) return alert("Total belanja masih Rp 0!");
+        const pin = document.getElementById("kasir-santri-pin").value.trim();
+        if (!pin) return alert("Masukkan PIN Santri!");
+
+        let detailText = "";
+        let itemsPayload = [];
+
+        if (State.kasirMode === "menu") {
+          detailText = State.cart.map(c => `${c.nama} (${c.qty}x)`).join(", ");
+          itemsPayload = State.cart;
+        } else {
+          detailText = document.getElementById("manual-note-input").value.trim() || "Jajan Nominal Manual";
+        }
+
+        try {
+          const res = await App.apiCall("PROCESS_JAJAN", {
+            idSantri: State.selectedSantri.ID_Santri,
+            pin,
+            nominal: total,
+            items: itemsPayload,
+            detailText,
+            petugas: "Kasir Kantin"
+          });
+
+          alert(`✅ PEMBAYARAN BERHASIL!\n\nSantri: ${res.nama}\nTotal: ${Format.rp(res.nominal)}\nSisa Saldo: ${Format.rp(res.sisaSaldo)}`);
+          this.resetCart();
+          await App.syncData();
+        } catch (err) {
+          alert("❌ Transaksi Gagal: " + err.message);
+        }
+      },
+
+      renderRecentTrx() {
+        const list = document.getElementById("kasir-recent-list");
+        const jajanOnly = State.recentTrx.filter(t => t.Tipe === "JAJAN").slice(0, 5);
+        if (jajanOnly.length === 0) {
+          list.innerHTML = `<p class="text-slate-400 text-xs py-2">Belum ada transaksi jajan.</p>`;
+          return;
+        }
+        list.innerHTML = jajanOnly.map(t => `
+          <div class="py-2.5 flex justify-between items-center">
+            <div>
+              <p class="font-bold text-slate-800 text-xs">${t.Nama_Santri} <span class="text-slate-400 font-normal">• ${Format.date(t.Timestamp)}</span></p>
+              <p class="text-[11px] text-slate-500">${t.Detail_Item}</p>
+            </div>
+            <span class="font-extrabold text-rose-600 text-xs">-${Format.rp(t.Nominal)}</span>
+          </div>
+        `).join("");
+      }
+    };
+
+    // =========================================================================
+    // MODUL BENDAHARA & ADMIN (TOPUP, SETTLEMENT KANTIN, MASTER DATA)
+    // =========================================================================
+    const Bendahara = {
+      async unlock() {
+        const pin = document.getElementById("admin-pin-input").value.trim();
+        if (!pin) return alert("Masukkan PIN Admin!");
+        try {
+          await App.apiCall("VERIFY_ROLE_PIN", { role: "ADMIN", pin });
+          State.adminUnlocked = true;
+          document.getElementById("bendahara-lock").classList.add("hidden");
+          document.getElementById("bendahara-content").classList.remove("hidden");
+          this.renderDashboard();
+        } catch (err) {
+          alert("❌ " + err.message);
+        }
+      },
+
+      switchSubTab(name) {
+        document.querySelectorAll(".bendahara-subtab").forEach(el => el.classList.add("hidden"));
+        document.getElementById("subtab-" + name).classList.remove("hidden");
+      },
+
+      renderDashboard() {
+        const s = State.summary;
+        document.getElementById("stat-hak-kantin").innerText = Format.rp(s.hakKantinBelumCair);
+        document.getElementById("settle-available-display").innerText = Format.rp(s.hakKantinBelumCair);
+        document.getElementById("stat-jajan-today").innerText = Format.rp(s.totalJajanHariIni);
+        document.getElementById("stat-saldo-santri").innerText = Format.rp(s.totalSaldoSantri);
+        document.getElementById("stat-total-settled").innerText = Format.rp(s.totalSettled);
+
+        // Populate Dropdown Top-Up Santri
+        const select = document.getElementById("topup-santri-select");
+        select.innerHTML = State.users.map(u => 
+          `<option value="${u.ID_Santri}">${u.ID_Santri} - ${u.Nama} (Saldo: ${Format.rp(u.Saldo)})</option>`
+        ).join("");
+
+        // Render Log Mutasi
+        const trxLog = document.getElementById("bendahara-trx-log");
+        trxLog.innerHTML = State.recentTrx.map(t => {
+          const isTopup = t.Tipe === "TOPUP";
+          return `
+            <div class="py-2.5 flex justify-between items-center">
+              <div>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isTopup ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${t.Tipe}</span>
+                <span class="font-bold text-slate-800 text-xs ml-1">${t.Nama_Santri}</span>
+                <p class="text-[11px] text-slate-500 mt-0.5">${t.Detail_Item} • ${Format.date(t.Timestamp)}</p>
+              </div>
+              <span class="font-extrabold text-xs ${isTopup ? 'text-emerald-600' : 'text-rose-600'}">
+                ${isTopup ? '+' : '-'}${Format.rp(t.Nominal)}
+              </span>
+            </div>
+          `;
+        }).join("") || `<p class="text-xs text-slate-400">Belum ada mutasi.</p>`;
+
+        // Render Riwayat Pencairan Kantin
+        const settleList = document.getElementById("settlement-history-list");
+        settleList.innerHTML = State.recentSettlements.map(st => `
+          <div class="py-3 flex justify-between items-start">
+            <div>
+              <p class="font-bold text-slate-800 text-xs">Penerima: ${st.Penerima_Kantin} <span class="text-slate-400 font-normal">(${st.Metode})</span></p>
+              <p class="text-[11px] text-slate-500">${st.Catatan} • ${Format.date(st.Timestamp)}</p>
+            </div>
+            <span class="font-extrabold text-amber-700 text-xs bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
+              ${Format.rp(st.Nominal)}
+            </span>
+          </div>
+        `).join("") || `<p class="text-xs text-slate-400">Belum ada riwayat pencairan dana ke kantin.</p>`;
+      },
+
+      async submitTopup() {
+        const idSantri = document.getElementById("topup-santri-select").value;
+        const nominal = Number(document.getElementById("topup-nominal").value);
+        const metode = document.getElementById("topup-metode").value;
+        if (!idSantri || nominal <= 0) return alert("Pilih santri dan masukkan nominal valid!");
+
+        try {
+          const res = await App.apiCall("PROCESS_TOPUP", { idSantri, nominal, metode, petugas: "Bendahara" });
+          alert(`✅ Top-Up Berhasil!\nSaldo ${res.nama} sekarang: ${Format.rp(res.saldoBaru)}`);
+          document.getElementById("topup-nominal").value = "";
+          await App.syncData();
+        } catch (err) {
+          alert("❌ Gagal Top-Up: " + err.message);
+        }
+      },
+
+      async submitSettlement() {
+        const nominal = Number(document.getElementById("settle-nominal").value);
+        const penerima = document.getElementById("settle-penerima").value.trim();
+        const metode = document.getElementById("settle-metode").value;
+        const catatan = document.getElementById("settle-catatan").value.trim();
+
+        if (nominal <= 0 || !penerima) return alert("Isi nominal pencairan dan nama petugas kantin penerima!");
+
+        try {
+          const res = await App.apiCall("PROCESS_SETTLEMENT", {
+            nominal, penerima, metode, bendahara: "Bendahara", catatan
+          });
+          alert(`✅ Pencairan Dana Kantin Berhasil!\nDiserahkan ke: ${penerima}\nNominal: ${Format.rp(res.nominal)}\nSisa Dana Mengendap: ${Format.rp(res.sisaHakKantin)}`);
+          document.getElementById("settle-nominal").value = "";
+          document.getElementById("settle-catatan").value = "";
+          await App.syncData();
+        } catch (err) {
+          alert("❌ Pencairan Gagal: " + err.message);
+        }
+      },
+
+      async saveUser() {
+        const payload = {
+          ID_Santri: document.getElementById("m-user-id").value.trim(),
+          Nama: document.getElementById("m-user-nama").value.trim(),
+          Kelas: document.getElementById("m-user-kelas").value.trim(),
+          Limit_Harian: document.getElementById("m-user-limit").value,
+          PIN: document.getElementById("m-user-pin").value.trim()
+        };
+        try {
+          await App.apiCall("SAVE_USER", payload);
+          alert("✅ Data santri berhasil disimpan!");
+          await App.syncData();
+        } catch (err) {
+          alert("❌ " + err.message);
+        }
+      },
+
+      async saveProduct() {
+        const payload = {
+          ID_Produk: document.getElementById("m-prod-id").value.trim(),
+          Nama_Item: document.getElementById("m-prod-nama").value.trim(),
+          Kategori: document.getElementById("m-prod-kat").value.trim(),
+          Harga: document.getElementById("m-prod-harga").value,
+          Stok: document.getElementById("m-prod-stok").value
+        };
+        try {
+          await App.apiCall("SAVE_PRODUCT", payload);
+          alert("✅ Menu jajanan berhasil disimpan!");
+          await App.syncData();
+        } catch (err) {
+          alert("❌ " + err.message);
+        }
+      }
+    };
+
+    // =========================================================================
+    // MODUL PORTAL WALI SANTRI
+    // =========================================================================
+    const Wali = {
+      async checkBalance() {
+        const idSantri = document.getElementById("wali-id-input").value.trim();
+        const pin = document.getElementById("wali-pin-input").value.trim();
+        if (!idSantri || !pin) return alert("Masukkan ID Santri dan PIN!");
+
+        try {
+          const data = await App.apiCall("PORTAL_WALI", { idSantri, pin });
+          const s = data.santri;
+          document.getElementById("wali-res-nama").innerText = s.Nama;
+          document.getElementById("wali-res-kelas").innerText = `ID: ${s.ID_Santri} • Kelas ${s.Kelas}`;
+          document.getElementById("wali-res-status").innerText = s.Status;
+          document.getElementById("wali-res-saldo").innerText = Format.rp(s.Saldo);
+          document.getElementById("wali-res-spent").innerText = Format.rp(s.Terpakai_Hari_Ini);
+          document.getElementById("wali-res-limit").innerText = s.Limit_Harian > 0 ? Format.rp(s.Limit_Harian) : "Bebas";
+
+          const list = document.getElementById("wali-trx-list");
+          list.innerHTML = data.riwayat.map(t => {
+            const isTopup = t.Tipe === "TOPUP";
+            return `
+              <div class="py-2.5 flex justify-between items-center">
+                <div>
+                  <p class="font-bold text-slate-800 text-xs">${t.Detail_Item}</p>
+                  <p class="text-[11px] text-slate-400">${Format.date(t.Timestamp)}</p>
+                </div>
+                <span class="font-extrabold text-xs ${isTopup ? 'text-emerald-600' : 'text-rose-600'}">
+                  ${isTopup ? '+' : '-'}${Format.rp(t.Nominal)}
+                </span>
+              </div>
+            `;
+          }).join("") || `<p class="text-xs text-slate-400 py-2">Belum ada riwayat transaksi.</p>`;
+
+          document.getElementById("wali-result-box").classList.remove("hidden");
+        } catch (err) {
+          alert("❌ " + err.message);
+        }
+      }
+    };
+
+    window.addEventListener("DOMContentLoaded", () => App.init());
+  </script>
+</body>
+</html>
