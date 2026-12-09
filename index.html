@@ -771,6 +771,37 @@
       },
 
       async apiCall(action, payload = {}, showLoader = true) {
+        if (!State.apiUrl) {
+          this.openSettingsModal();
+          throw new Error("URL Backend Apps Script belum diatur.");
+        }
+        if (showLoader) this.setLoading(true);
+
+        try {
+          const res = await fetch(State.apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action, payload })
+          });
+          const json = await res.json();
+
+          if (json.version && json.version !== FRONTEND_VERSION) {
+            const verLabel = document.getElementById("backend-ver-label");
+            const verWarn = document.getElementById("version-warning");
+            if (verLabel) verLabel.innerText = json.version;
+            if (verWarn) verWarn.classList.remove("hidden");
+          } else {
+            const verWarn = document.getElementById("version-warning");
+            if (verWarn) verWarn.classList.add("hidden");
+          }
+
+          if (!json.success) throw new Error(json.message || "Terjadi kesalahan pada server.");
+          return json.data;
+        } finally {
+          if (showLoader) this.setLoading(false);
+        }
+      },
+
       async syncData(showLoader = true) {
         const statusEl = document.getElementById("sync-status-text");
         try {
@@ -798,35 +829,6 @@
             statusEl.innerHTML = `<span id="sync-dot" class="w-2 h-2 rounded-full bg-rose-400 inline-block"></span> Mode Offline / Gagal Sync`;
           }
           if (showLoader) this.notify("Gagal sinkronisasi: " + err.message, "error");
-        }
-      },
-
-      async syncData() {
-        const statusEl = document.getElementById("sync-status-text");
-        try {
-          const data = await this.apiCall("GET_INIT_DATA");
-          State.users = data.users || [];
-          State.products = data.products || [];
-          State.recentTrx = data.recentTrx || [];
-          State.recentSettlements = data.recentSettlements || [];
-          State.summary = data.summary || {};
-
-          const titleEl = document.getElementById("header-kantin-name");
-          if (titleEl) titleEl.innerText = data.namaKantin || "Kantin Arabi Cashless";
-
-          if (statusEl) {
-            const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-            statusEl.innerHTML = `<span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-300 inline-block"></span> Terhubung • Sync ${jam}`;
-          }
-
-          Kasir.renderProducts();
-          Kasir.renderRecentTrx();
-          Bendahara.renderDashboard();
-        } catch (err) {
-          if (statusEl) {
-            statusEl.innerHTML = `<span id="sync-dot" class="w-2 h-2 rounded-full bg-rose-400 inline-block"></span> Gagal terhubung`;
-          }
-          this.notify("Gagal sinkronisasi: " + err.message, "error");
         }
       },
 
