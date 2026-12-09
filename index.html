@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jajan Cashless — Kantin Arabi</title>
+  <title> Cashless — Kantin Arabi</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -758,7 +758,7 @@
         this.loadFromCache();
         this.switchTab("kasir");
 
-        if (!State.apiUrl || State.apiUrl.includes("AKfycbxK17b4Y_j8lH")) {
+        if (!State.apiUrl) {
           document.getElementById("conn-status-text").textContent = "URL API Belum Diatur";
           return;
         }
@@ -807,6 +807,7 @@
         if (!State.apiUrl) throw new Error("URL API Apps Script belum dikonfigurasi.");
         const res = await fetch(State.apiUrl, {
           method: "POST",
+          redirect: "follow",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ action, payload })
         });
