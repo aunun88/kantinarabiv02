@@ -50,21 +50,46 @@
     }
 
     @media print {
-      body * {
-        visibility: hidden !important;
+      @page {
+        margin: 8mm;
       }
-      #print-area, #print-area * {
-        visibility: visible !important;
+      html, body {
+        height: auto !important;
+        overflow: visible !important;
+        background: white !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      body > *:not(#qr-card-modal) {
+        display: none !important;
+      }
+      #qr-card-modal {
+        position: static !important;
+        inset: auto !important;
+        display: block !important;
+        background: white !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        max-height: none !important;
+      }
+      #qr-card-modal > div {
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100% !important;
+        max-height: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        display: block !important;
       }
       #print-area {
-        position: fixed !important;
-        left: 0 !important;
-        top: 0 !important;
+        position: static !important;
         width: 100% !important;
         background: white !important;
-        padding: 6mm !important;
+        padding: 0 !important;
         margin: 0 !important;
-        z-index: 99999 !important;
+        border: none !important;
+        overflow: visible !important;
       }
       .no-print {
         display: none !important;
@@ -629,7 +654,7 @@
   <!-- MODAL CETAK KARTU QR SISWA -->
   <div id="qr-card-modal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[92vh] flex flex-col">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0 no-print">
         <div>
           <h3 id="qr-modal-title" class="font-bold text-slate-800 text-sm sm:text-base">Kartu Jajan Cashless (Ukuran ID Card)</h3>
           <p class="text-[11px] text-slate-500">Ukuran standar CR80 (85,6 × 54 mm) — Siap cetak warna.</p>
@@ -671,47 +696,47 @@
       <div class="space-y-2">
         <label class="text-xs font-bold text-slate-600">Web App URL (Berakhiran /exec)</label>
         <input type="url" id="api-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5 font-mono">
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-        <button type="button" onclick="App.copyShareableUrl()" class="btn-tactile px-3 py-2 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl">
-          Salin Link Siap Pakai
-        </button>
-        <div class="flex gap-2">
-          <button type="button" onclick="App.closeSettingsModal()" class="btn-tactile px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
-          <button type="button" onclick="App.saveApiUrl()" class="btn-tactile px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">Simpan & Hubungkan</button>
-        </div>
-      </div>
-    </div>
-  </div>
+            <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+              <h3 class="font-bold text-slate-800 flex items-center gap-2 text-sm sm:text-base">
+                <i data-lucide="utensils" class="w-5 h-5 text-emerald-600"></i> Tambah / Update Menu Kantin
+              </h3>
+              <div class="grid grid-cols-2 gap-3">
+                <input type="text" id="prd-id" placeholder="Kode (cth: P06 / kosongkan)" class="text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+                <input type="text" id="prd-kategori" placeholder="Kategori (Makanan/Minuman)" class="text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+                <input type="text" id="prd-nama" placeholder="Nama Makanan / Minuman" class="col-span-2 text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+                <input type="number" inputmode="numeric" id="prd-harga" placeholder="Harga Jual (Rp)" class="text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+                <input type="number" inputmode="numeric" id="prd-stok" placeholder="Stok Tersedia" class="text-sm border border-slate-300 rounded-xl px-3 py-2.5">
+              </div>
+              <button type="button" onclick="Bendahara.saveProduct()" class="btn-tactile w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm">Simpan Menu & Stok</button>
+            </div>
+          </div>
 
-  <!-- MODAL STRUK PEMBAYARAN & TOP-UP DIGITAL -->
-  <div id="receipt-modal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
-      <div id="receipt-print-box" class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-4 space-y-3 text-xs">
-        <div class="text-center border-b border-dashed border-slate-300 pb-3">
-          <div class="w-9 h-9 bg-emerald-600 text-white rounded-full flex items-center justify-center mx-auto mb-1.5">
-            <i data-lucide="check" class="w-5 h-5"></i>
-          </div>
-          <h3 id="rcp-kantin" class="font-extrabold text-sm text-slate-800 uppercase">Kantin Arabi</h3>
-          <p id="rcp-type" class="text-[11px] font-bold text-emerald-700 mt-0.5">STRUK PEMBAYARAN JAJAN</p>
-        </div>
-
-        <div class="space-y-1.5 text-slate-600">
-          <div class="flex justify-between">
-            <span>No. Transaksi</span>
-            <span id="rcp-id" class="font-mono font-bold text-slate-800">-</span>
-          </div>
-          <div class="flex justify-between">
-            <span>Waktu</span>
-            <span id="rcp-time" class="text-slate-800">-</span>
-          </div>
-          <div class="flex justify-between">
-            <span>Murid</span>
-            <span id="rcp-santri" class="font-bold text-slate-800 text-right">-</span>
-          </div>
-          <div class="flex justify-between">
-            <span>Petugas</span>
-            <span id="rcp-petugas" class="text-slate-800">-</span>
+          <!-- DAFTAR MENU KANTIN & HAPUS MENU -->
+          <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-slate-800 flex items-center gap-2 text-sm sm:text-base">
+                  <i data-lucide="list" class="w-5 h-5 text-emerald-600"></i> Daftar Menu Kantin (<span id="total-menu-count">0</span> Item)
+                </h3>
+                <p class="text-xs text-slate-500">Klik Edit untuk mengubah harga/stok, atau Hapus untuk menghapus menu dari daftar.</p>
+              </div>
+              <input type="text" id="search-admin-products" oninput="Bendahara.renderAdminProducts()" placeholder="Cari menu / kode..." class="text-xs border border-slate-300 rounded-xl px-3 py-2 w-full sm:w-48">
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase">
+                    <th class="py-2.5 px-3">Kode</th>
+                    <th class="py-2.5 px-3">Nama Menu</th>
+                    <th class="py-2.5 px-3">Kategori</th>
+                    <th class="py-2.5 px-3 text-right">Harga</th>
+                    <th class="py-2.5 px-3 text-right">Stok</th>
+                    <th class="py-2.5 px-3 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-products-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
           </div>
         </div>
 
@@ -824,6 +849,57 @@
       },
       hideLoader() {
         document.getElementById("global-loader").classList.add("hidden");
+      }
+    };
+
+    // MODUL EFEK SUARA (WEB AUDIO API - TANPA FILE EKSTERNAL)
+    const Sound = {
+      ctx: null,
+      getContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+        return this.ctx;
+      },
+      playScan() {
+        try {
+          const ctx = this.getContext();
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(1046.5, ctx.currentTime); // Nada C6 tajam seperti scanner barcode
+          gain.gain.setValueAtTime(0.18, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.14);
+        } catch (e) {}
+      },
+      playSuccess() {
+        try {
+          const ctx = this.getContext();
+          if (!ctx) return;
+          const notes = [587.33, 880]; // Nada D5 -> A5 (Chime transaksi berhasil)
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const start = ctx.currentTime + idx * 0.11;
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.2, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.25);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.25);
+          });
+        } catch (e) {}
       }
     };
 
@@ -1301,6 +1377,7 @@
         const container = document.getElementById("qr-reader-container");
         container.classList.remove("hidden");
         State.isScanning = true;
+        Sound.getContext();
 
         try {
           State.qrScanner = new Html5Qrcode("qr-reader");
@@ -1310,6 +1387,7 @@
             async (decodedText) => {
               const cleanId = decodedText.trim();
               if (this.selectSantri(cleanId)) {
+                Sound.playScan();
                 UI.toast("Kartu terbaca: " + cleanId, "success");
                 await this.stopScanner();
               }
@@ -1399,6 +1477,7 @@
             Detail_Item: res.detailItem
           });
 
+          Sound.playSuccess();
           UI.toast(`Berhasil! Sisa saldo ${res.nama}: ${Format.rp(res.sisaSaldo)}`, "success");
           Receipt.show({
             type: "JAJAN",
@@ -1516,6 +1595,7 @@
         }
 
         this.renderRegisteredStudents();
+        this.renderAdminProducts();
         this.renderMutasiTable();
         this.renderTopupLog();
         this.renderSettlementList();
@@ -1696,6 +1776,7 @@
         const container = document.getElementById("topup-qr-container");
         container.classList.remove("hidden");
         State.isTopupScanning = true;
+        Sound.getContext();
 
         try {
           State.topupScanner = new Html5Qrcode("topup-qr-reader");
@@ -1706,6 +1787,7 @@
               const cleanId = decodedText.trim().toUpperCase();
               const found = State.users.find(u => String(u.ID_Santri).toUpperCase() === cleanId);
               if (found) {
+                Sound.playScan();
                 document.getElementById("topup-santri-select").value = found.ID_Santri;
                 UI.toast(`Kartu terbaca: ${found.Nama} (${found.ID_Santri})`, "success");
                 await this.stopTopupScanner();
@@ -1747,6 +1829,7 @@
         try {
           const res = await App.apiCall("PROCESS_TOPUP", { idSantri, nominal, metode, petugas });
           document.getElementById("topup-nominal").value = "";
+          Sound.playSuccess();
           UI.toast(`Top-Up ${res.nama} berhasil! Saldo baru: ${Format.rp(res.saldoBaru)}`, "success");
           Receipt.show({
             type: "TOPUP",
@@ -1780,7 +1863,91 @@
         UI.showLoader("Menyimpan menu...");
         try {
           await App.apiCall("SAVE_PRODUCT", payload);
+          document.getElementById("prd-id").value = "";
+          document.getElementById("prd-nama").value = "";
+          document.getElementById("prd-harga").value = "";
+          document.getElementById("prd-stok").value = "";
           UI.toast("Menu kantin berhasil disimpan", "success");
+          await App.syncData(false);
+        } catch (err) {
+          UI.toast(err.message, "error");
+        } finally {
+          UI.hideLoader();
+        }
+      },
+
+      confirmDeleteId: null,
+      renderAdminProducts() {
+        const tbody = document.getElementById("admin-products-tbody");
+        if (!tbody) return;
+        const q = (document.getElementById("search-admin-products")?.value || "").toLowerCase();
+        document.getElementById("total-menu-count").textContent = State.products.length;
+
+        const filtered = State.products.filter(p =>
+          String(p.ID_Produk).toLowerCase().includes(q) ||
+          String(p.Nama_Item).toLowerCase().includes(q) ||
+          String(p.Kategori || "").toLowerCase().includes(q)
+        );
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Tidak ada menu ditemukan.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(p => {
+          const isConfirming = this.confirmDeleteId === p.ID_Produk;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 font-bold text-emerald-700">${p.ID_Produk}</td>
+              <td class="py-2.5 px-3 font-semibold text-slate-800">${p.Nama_Item}</td>
+              <td class="py-2.5 px-3 text-slate-500">${p.Kategori || "-"}</td>
+              <td class="py-2.5 px-3 text-right font-bold text-slate-800">${Format.rp(p.Harga)}</td>
+              <td class="py-2.5 px-3 text-right font-semibold ${Number(p.Stok) <= 0 ? "text-rose-600" : "text-slate-600"}">${p.Stok}</td>
+              <td class="py-2.5 px-3 text-center">
+                ${isConfirming
+                  ? `<div class="inline-flex items-center gap-1">
+                      <button type="button" onclick="Bendahara.deleteProduct('${p.ID_Produk}')" class="btn-tactile bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded-lg font-bold">Ya, Hapus</button>
+                      <button type="button" onclick="Bendahara.cancelDeleteProduct()" class="btn-tactile bg-slate-200 hover:bg-slate-300 text-slate-700 px-2 py-1 rounded-lg font-semibold">Batal</button>
+                    </div>`
+                  : `<div class="inline-flex items-center gap-1.5">
+                      <button type="button" onclick="Bendahara.fillEditProduct('${p.ID_Produk}')" class="btn-tactile bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-semibold">Edit</button>
+                      <button type="button" onclick="Bendahara.askDeleteProduct('${p.ID_Produk}')" class="btn-tactile bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-2.5 py-1 rounded-lg font-bold">Hapus</button>
+                    </div>`
+                }
+              </td>
+            </tr>
+          `;
+        }).join("");
+      },
+
+      fillEditProduct(idProduk) {
+        const p = State.products.find(x => x.ID_Produk === idProduk);
+        if (!p) return;
+        document.getElementById("prd-id").value = p.ID_Produk;
+        document.getElementById("prd-kategori").value = p.Kategori || "";
+        document.getElementById("prd-nama").value = p.Nama_Item;
+        document.getElementById("prd-harga").value = p.Harga || 0;
+        document.getElementById("prd-stok").value = p.Stok || 0;
+        document.getElementById("prd-nama").scrollIntoView({ behavior: "smooth" });
+        UI.toast("Menu " + p.Nama_Item + " dimuat ke form edit", "info");
+      },
+
+      askDeleteProduct(idProduk) {
+        this.confirmDeleteId = idProduk;
+        this.renderAdminProducts();
+      },
+
+      cancelDeleteProduct() {
+        this.confirmDeleteId = null;
+        this.renderAdminProducts();
+      },
+
+      async deleteProduct(idProduk) {
+        UI.showLoader("Menghapus menu...");
+        try {
+          const res = await App.apiCall("DELETE_PRODUCT", { ID_Produk: idProduk });
+          this.confirmDeleteId = null;
+          UI.toast(`Menu "${res.nama}" berhasil dihapus`, "success");
           await App.syncData(false);
         } catch (err) {
           UI.toast(err.message, "error");
