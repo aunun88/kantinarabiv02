@@ -1100,7 +1100,11 @@
       applyInitData(data) {
         if (!data) return;
         State.namaKantin = data.namaKantin || "Kantin Arabi";
-        State.users = data.users || [];
+        State.users = (data.users || []).slice().sort((a, b) => {
+          const kelasCompare = String(a.Kelas || "").localeCompare(String(b.Kelas || ""), "id", { numeric: true, sensitivity: "base" });
+          if (kelasCompare !== 0) return kelasCompare;
+          return String(a.Nama || "").localeCompare(String(b.Nama || ""), "id", { sensitivity: "base" });
+        });
         State.products = data.products || [];
         State.recentTrx = data.recentTrx || [];
         State.recentSettlements = data.recentSettlements || [];
