@@ -469,11 +469,16 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 class="font-extrabold text-sm sm:text-base text-slate-900">Daftar Murid Terdaftar</h3>
-                  <p class="text-[11px] text-slate-500">Klik Edit untuk mengubah data atau Cetak Kartu QR.</p>
+                  <p class="text-[11px] text-slate-500">Pilih kelas atau cetak semua kartu sekaligus.</p>
                 </div>
-                <button type="button" onclick="Bendahara.printAllCards()" class="btn-tactile bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-xs">
-                  Cetak Semua Kartu (Massal)
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="print-kelas-select" onchange="Bendahara.renderUsersTable()" class="text-xs font-bold border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 text-slate-700 outline-none">
+                    <option value="">Semua Kelas</option>
+                  </select>
+                  <button type="button" onclick="Bendahara.printCardsByClass()" class="btn-tactile bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-xs">
+                    Cetak Kartu (Semua / Per Kelas)
+                  </button>
+                </div>
               </div>
               <input type="text" id="murid-search-input" oninput="Bendahara.renderUsersTable()" placeholder="Cari nama, ID, atau kelas murid..." class="w-full text-xs border border-slate-200 rounded-xl px-3.5 py-2.5 bg-slate-50" />
               <div class="overflow-x-auto">
@@ -1615,6 +1620,19 @@
           if (prev) topSel.value = prev;
         }
 
+        // Populate Filter & Cetak Per Kelas Select
+        const kelasSel = document.getElementById("print-kelas-select");
+        if (kelasSel) {
+          const prevKelas = kelasSel.value;
+          const uniqueClasses = [...new Set(State.users.map(u => String(u.Kelas || "").trim()).filter(Boolean))];
+          kelasSel.innerHTML = `<option value="">Semua Kelas (${State.users.length})</option>` +
+            uniqueClasses.map(k => {
+              const count = State.users.filter(u => String(u.Kelas || "").trim() === k).length;
+              return `<option value="${k}">Kelas ${k} (${count} murid)</option>`;
+            }).join("");
+          if (prevKelas && uniqueClasses.includes(prevKelas)) kelasSel.value = prevKelas;
+        }
+
         this.renderUsersTable();
         this.renderProductsTable();
         this.renderTransactionsTable();
@@ -1709,11 +1727,14 @@
         const tbody = document.getElementById("users-table-body");
         if (!tbody) return;
         const q = (document.getElementById("murid-search-input")?.value || "").toLowerCase();
-        const filtered = State.users.filter(u =>
-          u.ID_Santri.toLowerCase().includes(q) ||
-          u.Nama.toLowerCase().includes(q) ||
-          String(u.Kelas).toLowerCase().includes(q)
-        );
+        const selectedKelas = (document.getElementById("print-kelas-select")?.value || "").trim();
+        const filtered = State.users.filter(u => {
+          const matchClass = !selectedKelas || String(u.Kelas || "").trim() === selectedKelas;
+          const matchQuery = u.ID_Santri.toLowerCase().includes(q) ||
+            u.Nama.toLowerCase().includes(q) ||
+            String(u.Kelas).toLowerCase().includes(q);
+          return matchClass && matchQuery;
+        });
 
         tbody.innerHTML = filtered.map(u => `
           <tr class="hover:bg-slate-50">
@@ -1868,13 +1889,25 @@
       },
 
       printAllCards() {
-        if (State.users.length === 0) return UI.toast("Belum ada data murid untuk dicetak", "error");
+        this.printCardsByClass(true);
+      },
+
+      printCardsByClass(forceAll = false) {
+        const selectedKelas = forceAll ? "" : (document.getElementById("print-kelas-select")?.value || "").trim();
+        const targetUsers = selectedKelas
+          ? State.users.filter(u => String(u.Kelas || "").trim() === selectedKelas)
+          : State.users;
+
+        if (targetUsers.length === 0) {
+          return UI.toast(selectedKelas ? `Tidak ada murid di kelas ${selectedKelas}` : "Belum ada data murid untuk dicetak", "error");
+        }
+
         const printArea = document.getElementById("print-area");
         printArea.innerHTML = `<div style="display:grid; grid-template-columns: repeat(2, 85.6mm); gap: 8mm; justify-content: center; padding: 6mm;">` +
-          State.users.map((u, i) => this.buildCardHtml(u, `mass-qr-${i}`)).join("") +
+          targetUsers.map((u, i) => this.buildCardHtml(u, `mass-qr-${i}`)).join("") +
           `</div>`;
 
-        State.users.forEach((u, i) => {
+        targetUsers.forEach((u, i) => {
           const el = document.getElementById(`mass-qr-${i}`);
           if (el) {
             new QRCode(el, {
