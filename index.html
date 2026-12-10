@@ -566,6 +566,7 @@
                   <th class="py-2.5 px-2">Tipe</th>
                   <th class="py-2.5 px-2">Rincian</th>
                   <th class="py-2.5 px-2 text-right">Nominal</th>
+                  <th class="py-2.5 px-2 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody id="trx-table-body" class="divide-y divide-slate-100"></tbody>
@@ -1986,17 +1987,59 @@
       renderTransactionsTable() {
         const tbody = document.getElementById("trx-table-body");
         if (!tbody) return;
-        tbody.innerHTML = State.recentTrx.map(t => `
-          <tr class="hover:bg-slate-50">
-            <td class="py-2.5 px-2 text-slate-500 whitespace-nowrap">${Format.dateTime(t.Timestamp)}</td>
-            <td class="py-2.5 px-2 font-bold text-slate-800">${t.Nama_Santri} <span class="text-[10px] text-slate-400">(${t.ID_Santri})</span></td>
-            <td class="py-2.5 px-2">
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${t.Tipe === "TOPUP" ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-800"}">${t.Tipe}</span>
-            </td>
-            <td class="py-2.5 px-2 text-slate-600">${t.Detail_Item}</td>
-            <td class="py-2.5 px-2 text-right font-extrabold ${t.Tipe === "TOPUP" ? "text-blue-700" : "text-slate-900"}">${Format.rp(t.Nominal)}</td>
-          </tr>
-        `).join("");
+        tbody.innerHTML = State.recentTrx.map(t => {
+          const isCancelled = t.Tipe === "BATAL" || String(t.Detail_Item || "").includes("[DIBATALKAN]");
+          const badgeClass = isCancelled
+            ? "bg-rose-100 text-rose-700"
+            : t.Tipe === "TOPUP"
+              ? "bg-blue-100 text-blue-700"
+              : "bg-amber-100 text-amber-800";
+          const actionHtml = isCancelled
+            ? `<span class="text-[10px] font-bold text-slate-400 italic">Dibatalkan</span>`
+            : `<button type="button" id="cancel-trx-${t.ID_Trx}" onclick="Bendahara.confirmCancelTrx('${t.ID_Trx}')" class="btn-tactile px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px]">Batalkan</button>`;
+
+          return `
+            <tr class="hover:bg-slate-50 ${isCancelled ? "opacity-60" : ""}">
+              <td class="py-2.5 px-2 text-slate-500 whitespace-nowrap">${Format.dateTime(t.Timestamp)}</td>
+              <td class="py-2.5 px-2 font-bold text-slate-800">${t.Nama_Santri} <span class="text-[10px] text-slate-400">(${t.ID_Santri})</span></td>
+              <td class="py-2.5 px-2">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${badgeClass}">${t.Tipe}</span>
+              </td>
+              <td class="py-2.5 px-2 text-slate-600 ${isCancelled ? "line-through" : ""}">${t.Detail_Item}</td>
+              <td class="py-2.5 px-2 text-right font-extrabold ${isCancelled ? "text-slate-400 line-through" : t.Tipe === "TOPUP" ? "text-blue-700" : "text-slate-900"}">${Format.rp(t.Nominal)}</td>
+              <td class="py-2.5 px-2 text-right whitespace-nowrap">${actionHtml}</td>
+            </tr>
+          `;
+        }).join("");
+      },
+
+      async confirmCancelTrx(idTrx) {
+        const btn = document.getElementById(`cancel-trx-${idTrx}`);
+        if (!btn) return;
+        if (btn.dataset.armed !== "1") {
+          btn.dataset.armed = "1";
+          btn.textContent = "Yakin Batal?";
+          btn.className = "btn-tactile px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold text-[11px]";
+          setTimeout(() => {
+            if (btn && btn.dataset.armed === "1") {
+              btn.dataset.armed = "0";
+              btn.textContent = "Batalkan";
+              btn.className = "btn-tactile px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px]";
+            }
+          }, 3500);
+          return;
+        }
+
+        UI.loading(true, "Membatalkan transaksi...");
+        try {
+          const res = await App.apiCall("CANCEL_TRANSACTION", { idTrx, petugas: "Admin" });
+          UI.toast(`Transaksi ${idTrx} dibatalkan. Saldo ${res.nama} kini ${Format.rp(res.saldoBaru)}.`, "success");
+          await App.syncData(false, true);
+        } catch (err) {
+          UI.toast(err.message, "error");
+        } finally {
+          UI.loading(false);
+        }
       },
 
       renderSettlementsTable() {
