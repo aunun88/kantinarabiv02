@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title> Cashless — Kantin Arabi</title>
+  <title>Jajan Cashless — Kantin Arabi</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -21,7 +21,6 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* Tombol taktil yang nyaman di mata & sentuhan jari */
     .btn-tactile {
       transition: transform 0.14s ease, box-shadow 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
     }
@@ -29,7 +28,6 @@
       transform: scale(0.975);
     }
 
-    /* Scrollbar halus agar katalog & keranjang tidak terlihat menumpuk */
     .soft-scroll::-webkit-scrollbar {
       width: 5px;
       height: 5px;
@@ -42,7 +40,6 @@
       border-radius: 9999px;
     }
 
-    /* Standar Ukuran Kartu Identitas (ID Card CR80: 85.6mm x 54mm) */
     .id-card-cr80 {
       width: 85.6mm;
       height: 54mm;
@@ -80,12 +77,10 @@
 </head>
 <body class="bg-slate-100/80 text-slate-800 min-h-screen flex flex-col pb-20 lg:pb-0">
 
-  <!-- TOAST NOTIFICATION (Pengganti alert() yang ramah HP) -->
+  <!-- TOAST NOTIFICATION -->
   <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 space-y-2 pointer-events-none"></div>
 
-  <!-- ===================================================================== -->
   <!-- TOP NAVIGATION BAR -->
-  <!-- ===================================================================== -->
   <header class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 text-white shadow-md sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-3.5 sm:px-6 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
@@ -128,17 +123,13 @@
     </nav>
   </header>
 
-  <!-- ===================================================================== -->
   <!-- MAIN WORKSPACE -->
-  <!-- ===================================================================== -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-6">
 
-    <!-- =================================================================== -->
-    <!-- TAB 1: MODUL KASIR (ALUR 3 LANGKAH JELAS & TOMBOL NYAMAN) -->
-    <!-- =================================================================== -->
+    <!-- TAB 1: MODUL KASIR -->
     <section id="tab-kasir" class="tab-section flex flex-col lg:grid lg:grid-cols-12 gap-4 sm:gap-6 items-start">
 
-      <!-- LANGKAH 1 & LANGKAH 3 (Paling atas di HP, Kolom Kanan di Desktop) -->
+      <!-- LANGKAH 1 & LANGKAH 3 -->
       <div class="order-1 lg:order-2 lg:col-span-5 w-full space-y-4">
 
         <!-- LANGKAH 1: PILIH / SCAN MURID -->
@@ -231,7 +222,7 @@
         </div>
       </div>
 
-      <!-- LANGKAH 2: KATALOG MENU, NOMINAL BEBAS & KERANJANG HP (Kolom Kiri di Desktop) -->
+      <!-- LANGKAH 2: KATALOG MENU, NOMINAL BEBAS & KERANJANG HP -->
       <div class="order-2 lg:order-1 lg:col-span-7 w-full space-y-4">
 
         <!-- BAGIAN A: KATALOG MENU -->
@@ -322,9 +313,7 @@
       </div>
     </section>
 
-    <!-- =================================================================== -->
     <!-- TAB 2: MODUL BENDAHARA, MURID TERDAFTAR, QR MASSAL & MUTASI -->
-    <!-- =================================================================== -->
     <section id="tab-bendahara" class="tab-section space-y-5" style="display: none;">
 
       <!-- Lock Screen PIN Admin -->
@@ -340,7 +329,7 @@
         <button type="button" onclick="Bendahara.unlock()" class="btn-tactile w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-sm">Buka Dashboard Admin</button>
       </div>
 
-      <!-- Konten Dashboard Bendahara (Terbuka setelah PIN valid) -->
+      <!-- Konten Dashboard Bendahara -->
       <div id="admin-dashboard-content" class="space-y-5" style="display: none;">
 
         <!-- 4 Kartu Ringkasan Keuangan -->
@@ -367,7 +356,7 @@
           </div>
         </div>
 
-        <!-- Sub-Menu Bendahara (Scrollable horizontal di HP) -->
+        <!-- Sub-Menu Bendahara -->
         <div class="flex gap-2 overflow-x-auto pb-1">
           <button type="button" onclick="Bendahara.switchSubTab('topup')" id="subtab-btn-topup" class="admin-sub-btn btn-tactile px-3.5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white shrink-0">1. Top-Up Saldo</button>
           <button type="button" onclick="Bendahara.switchSubTab('master')" id="subtab-btn-master" class="admin-sub-btn btn-tactile px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 shrink-0">2. Murid, Kartu QR & Menu</button>
@@ -383,8 +372,21 @@
             </h3>
             <div class="space-y-3">
               <div>
-                <label class="text-xs font-semibold text-slate-600">Pilih Murid</label>
-                <select id="topup-santri-select" class="w-full mt-1 text-sm border border-slate-300 rounded-xl px-3 py-2.5 bg-white"></select>
+                <label class="text-xs font-semibold text-slate-600">Pilih / Scan Kartu Murid</label>
+                <div class="flex gap-2 mt-1">
+                  <select id="topup-santri-select" class="flex-1 min-w-0 text-sm border border-slate-300 rounded-xl px-3 py-2.5 bg-white"></select>
+                  <button type="button" onclick="Bendahara.toggleTopupScanner()" class="btn-tactile bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 shadow-xs">
+                    <i data-lucide="qr-code" class="w-4 h-4"></i> Scan QR
+                  </button>
+                </div>
+                <!-- Area Kamera QR Top-Up -->
+                <div id="topup-qr-container" class="hidden mt-2 rounded-2xl overflow-hidden border-2 border-blue-500 bg-slate-950 shadow-md">
+                  <div id="topup-qr-reader" class="w-full"></div>
+                  <div class="bg-slate-900 px-3 py-2 flex items-center justify-between text-xs text-slate-300">
+                    <span>Scan QR Kartu Murid untuk Top-Up</span>
+                    <button type="button" onclick="Bendahara.stopTopupScanner()" class="btn-tactile bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded-lg font-bold">Tutup</button>
+                  </div>
+                </div>
               </div>
               <div>
                 <label class="text-xs font-semibold text-slate-600">Nominal Top-Up (Rp)</label>
@@ -563,9 +565,7 @@
       </div>
     </section>
 
-    <!-- =================================================================== -->
     <!-- TAB 3: PORTAL WALI SANTRI -->
-    <!-- =================================================================== -->
     <section id="tab-wali" class="tab-section max-w-2xl mx-auto space-y-5" style="display: none;">
       <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
         <div class="text-center">
@@ -611,7 +611,7 @@
 
   </main>
 
-  <!-- FLOATING MOBILE CART BAR (Hanya muncul di HP saat di tab Kasir) -->
+  <!-- FLOATING MOBILE CART BAR -->
   <div id="mobile-kasir-bar" class="lg:hidden fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur-md text-white px-3.5 py-2.5 shadow-2xl border-t border-slate-800 z-30 flex items-center justify-between gap-2.5">
     <div class="min-w-0">
       <div class="flex items-center gap-1.5">
@@ -625,9 +625,7 @@
     </button>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL CETAK KARTU QR SISWA (SATUAN & MASSAL - STANDAR ID CARD BIRU) -->
-  <!-- ===================================================================== -->
+  <!-- MODAL CETAK KARTU QR SISWA -->
   <div id="qr-card-modal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[92vh] flex flex-col">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
@@ -640,11 +638,8 @@
         </button>
       </div>
 
-      <!-- Area Kartu yang akan dicetak -->
       <div id="print-area" class="overflow-y-auto flex-1 bg-slate-100 p-4 rounded-xl border border-slate-200">
-        <div id="cards-print-grid" class="flex flex-wrap justify-center gap-4">
-          <!-- Kartu ID Card Biru dirender otomatis via JS -->
-        </div>
+        <div id="cards-print-grid" class="flex flex-wrap justify-center gap-4"></div>
       </div>
 
       <div class="flex gap-2.5 pt-1 shrink-0 no-print">
@@ -656,26 +651,35 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL PENGATURAN KONEKSI API -->
-  <!-- ===================================================================== -->
+  <!-- MODAL PENGATURAN KONEKSI API (DENGAN SALIN LINK OTOMATIS UNTUK HP) -->
   <div id="settings-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+        <h3 class="font-bold text-slate-800 flex items-center gap-2 text-sm sm:text-base">
           <i data-lucide="link" class="w-5 h-5 text-emerald-600"></i> Konfigurasi Backend Apps Script
         </h3>
         <button type="button" onclick="App.closeSettingsModal()" class="btn-tactile text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 space-y-1">
+        <p class="font-bold">Cara Menghubungkan HP Kasir:</p>
+        <p>1. Tempelkan <strong>Web App URL</strong> (berakhiran <code class="bg-amber-100 px-1 rounded">/exec</code>) dari Google Apps Script Anda di bawah ini.</p>
+        <p>2. Klik <strong>Simpan & Hubungkan</strong>, lalu tekan <strong>Salin Link HP</strong> untuk dikirim ke WA perangkat kasir lain agar otomatis terhubung.</p>
+      </div>
       <div class="space-y-2">
         <label class="text-xs font-bold text-slate-600">Web App URL (Berakhiran /exec)</label>
         <input type="url" id="api-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5 font-mono">
+        <p class="text-[11px] text-slate-400">Sekali disimpan, URL akan otomatis tersimpan di perangkat ini dan bisa dibagikan lewat link.</p>
       </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="App.closeSettingsModal()" class="btn-tactile px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
-        <button type="button" onclick="App.saveApiUrl()" class="btn-tactile px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">Simpan & Hubungkan</button>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <button type="button" onclick="App.copyShareableUrl()" class="btn-tactile px-3 py-2 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl">
+          Salin Link Siap Pakai
+        </button>
+        <div class="flex gap-2">
+          <button type="button" onclick="App.closeSettingsModal()" class="btn-tactile px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
+          <button type="button" onclick="App.saveApiUrl()" class="btn-tactile px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">Simpan & Hubungkan</button>
+        </div>
       </div>
     </div>
   </div>
@@ -688,16 +692,85 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- JAVASCRIPT APPLICATION LOGIC (MODULAR & ANTI-ERROR) -->
-  <!-- ===================================================================== -->
+  <!-- MODAL STRUK PEMBAYARAN & TOP-UP DIGITAL -->
+  <div id="receipt-modal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div id="receipt-print-box" class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-4 space-y-3 text-xs">
+        <div class="text-center border-b border-dashed border-slate-300 pb-3">
+          <div class="w-9 h-9 bg-emerald-600 text-white rounded-full flex items-center justify-center mx-auto mb-1.5">
+            <i data-lucide="check" class="w-5 h-5"></i>
+          </div>
+          <h3 id="rcp-kantin" class="font-extrabold text-sm text-slate-800 uppercase">Kantin Arabi</h3>
+          <p id="rcp-type" class="text-[11px] font-bold text-emerald-700 mt-0.5">STRUK PEMBAYARAN JAJAN</p>
+        </div>
+
+        <div class="space-y-1.5 text-slate-600">
+          <div class="flex justify-between">
+            <span>No. Transaksi</span>
+            <span id="rcp-id" class="font-mono font-bold text-slate-800">-</span>
+          </div>
+          <div class="flex justify-between">
+            <span>Waktu</span>
+            <span id="rcp-time" class="text-slate-800">-</span>
+          </div>
+          <div class="flex justify-between">
+            <span>Murid</span>
+            <span id="rcp-santri" class="font-bold text-slate-800 text-right">-</span>
+          </div>
+          <div class="flex justify-between">
+            <span>Petugas</span>
+            <span id="rcp-petugas" class="text-slate-800">-</span>
+          </div>
+        </div>
+
+        <div class="border-t border-dashed border-slate-300 pt-2.5">
+          <span class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Rincian</span>
+          <p id="rcp-detail" class="font-semibold text-slate-800 leading-relaxed">-</p>
+        </div>
+
+        <div class="border-t border-dashed border-slate-300 pt-2.5 space-y-1.5">
+          <div class="flex justify-between items-center">
+            <span class="font-bold text-slate-700">Nominal</span>
+            <span id="rcp-nominal" class="font-extrabold text-base text-slate-900">Rp 0</span>
+          </div>
+          <div class="flex justify-between items-center bg-emerald-100/80 text-emerald-900 px-2.5 py-1.5 rounded-lg">
+            <span class="font-bold">Sisa Saldo Terkini</span>
+            <span id="rcp-saldo" class="font-extrabold text-sm">Rp 0</span>
+          </div>
+        </div>
+
+        <p class="text-center text-[10px] text-slate-400 pt-1">Terima kasih • Transaksi Cashless Aman & Transparan</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 no-print">
+        <button type="button" onclick="Receipt.copyText()" class="btn-tactile bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold py-2.5 rounded-xl text-xs">
+          Salin WA
+        </button>
+        <button type="button" onclick="Receipt.printReceipt()" class="btn-tactile bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-xl text-xs">
+          Cetak
+        </button>
+        <button type="button" onclick="Receipt.close()" class="btn-tactile bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs">
+          Selesai
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT APPLICATION LOGIC -->
   <script>
-    const APP_VERSION = "0.2.8";
+    const APP_VERSION = "0.2.9";
     const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbxK17b4Y_j8lH-69P0r26p4tN36fW_C70U3v_p3K9x-rZ6q50S9h2tM0L51g1F8/exec";
     const CACHE_KEY = "kantin_arabi_cache_v1";
 
+    // Baca URL API dari query string (?api=...) jika ada agar langsung permanen di perangkat
+    const urlParams = new URLSearchParams(window.location.search);
+    const queryApiUrl = (urlParams.get("api") || "").trim();
+    if (queryApiUrl) {
+      localStorage.setItem("kantin_api_url", queryApiUrl);
+    }
+
     const State = {
-      apiUrl: localStorage.getItem("kantin_api_url") || DEFAULT_API_URL,
+      apiUrl: queryApiUrl || (localStorage.getItem("kantin_api_url") || "").trim() || DEFAULT_API_URL,
       namaKantin: "Kantin Arabi",
       users: [],
       products: [],
@@ -708,6 +781,8 @@
       cart: [],
       qrScanner: null,
       isScanning: false,
+      topupScanner: null,
+      isTopupScanning: false,
       adminUnlocked: false,
       isSyncing: false,
       liveTimer: null
@@ -741,7 +816,7 @@
         setTimeout(() => {
           el.style.opacity = "0";
           setTimeout(() => el.remove(), 300);
-        }, 3000);
+        }, 3200);
       },
       showLoader(text = "Memproses...") {
         document.getElementById("loader-text").textContent = text;
@@ -752,152 +827,62 @@
       }
     };
 
-    const App = {
-      async init() {
+    const Receipt = {
+      lastData: null,
+      show(data) {
+        this.lastData = data;
+        document.getElementById("rcp-kantin").textContent = State.namaKantin;
+        document.getElementById("rcp-type").textContent = data.type === "TOPUP" ? "BUKTI TOP-UP SALDO" : "STRUK PEMBAYARAN JAJAN";
+        document.getElementById("rcp-type").className = data.type === "TOPUP"
+          ? "text-[11px] font-bold text-blue-700 mt-0.5"
+          : "text-[11px] font-bold text-emerald-700 mt-0.5";
+        document.getElementById("rcp-id").textContent = data.idTrx || "-";
+        document.getElementById("rcp-time").textContent = Format.waktu(data.timestamp);
+        document.getElementById("rcp-santri").textContent = `${data.nama} (${data.idSantri})`;
+        document.getElementById("rcp-petugas").textContent = data.petugas || "-";
+        document.getElementById("rcp-detail").textContent = data.detailItem || "-";
+        document.getElementById("rcp-nominal").textContent = (data.type === "TOPUP" ? "+" : "-") + Format.rp(data.nominal);
+        document.getElementById("rcp-saldo").textContent = Format.rp(data.sisaSaldo);
+        document.getElementById("receipt-modal").classList.remove("hidden");
         lucide.createIcons();
-        this.loadFromCache();
-        this.switchTab("kasir");
-
-        if (!State.apiUrl) {
-          document.getElementById("conn-status-text").textContent = "URL API Belum Diatur";
-          return;
-        }
-
-        await this.syncData(false);
-        this.startLiveSync();
       },
-
-      loadFromCache() {
-        try {
-          const raw = localStorage.getItem(CACHE_KEY);
-          if (!raw) return;
-          const cached = JSON.parse(raw);
-          this.applyData(cached);
-        } catch (e) {
-          console.warn("Cache dilewati:", e);
-        }
+      close() {
+        document.getElementById("receipt-modal").classList.add("hidden");
       },
-
-      applyData(data) {
-        if (!data) return;
-        State.namaKantin = data.namaKantin || State.namaKantin;
-        State.users = Array.isArray(data.users) ? data.users : [];
-        State.products = Array.isArray(data.products) ? data.products : [];
-        State.recentTrx = Array.isArray(data.recentTrx) ? data.recentTrx : [];
-        State.recentSettlements = Array.isArray(data.recentSettlements) ? data.recentSettlements : [];
-        if (data.summary) State.summary = data.summary;
-
-        document.getElementById("header-kantin-name").textContent = State.namaKantin;
-
-        // Perbarui saldo murid yang sedang terpilih jika ada perubahan dari perangkat lain
-        if (State.selectedSantri) {
-          const updated = State.users.find(u => u.ID_Santri === State.selectedSantri.ID_Santri);
-          if (updated) {
-            State.selectedSantri = updated;
-            Kasir.updateSelectedSantriUI();
-          }
-        }
-
-        Kasir.renderProducts();
-        Kasir.renderRecent();
-        Bendahara.renderAll();
+      copyText() {
+        if (!this.lastData) return;
+        const d = this.lastData;
+        const teks = [
+          `*${State.namaKantin.toUpperCase()}*`,
+          d.type === "TOPUP" ? "Bukti Top-Up Saldo" : "Struk Pembayaran Jajan",
+          `No: ${d.idTrx}`,
+          `Waktu: ${Format.waktu(d.timestamp)}`,
+          `Murid: ${d.nama} (${d.idSantri})`,
+          `Rincian: ${d.detailItem}`,
+          `Nominal: ${d.type === "TOPUP" ? "+" : "-"}${Format.rp(d.nominal)}`,
+          `*Sisa Saldo: ${Format.rp(d.sisaSaldo)}*`
+        ].join("\n");
+        const ta = document.createElement("textarea");
+        ta.value = teks;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        UI.toast("Teks struk disalin! Siap ditempel ke WhatsApp", "success");
       },
-
-      async apiCall(action, payload = {}) {
-        if (!State.apiUrl) throw new Error("URL API Apps Script belum dikonfigurasi.");
-        const res = await fetch(State.apiUrl, {
-          method: "POST",
-          redirect: "follow",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action, payload })
-        });
-        const json = await res.json();
-        if (!json.success) throw new Error(json.message || "Terjadi kesalahan pada server.");
-        return json.data;
-      },
-
-      async syncData(showFeedback = false) {
-        if (State.isSyncing || !State.apiUrl) return;
-        State.isSyncing = true;
-        const syncIcon = document.getElementById("sync-icon");
-        if (syncIcon) syncIcon.classList.add("animate-spin");
-
-        try {
-          const data = await this.apiCall("GET_INIT_DATA");
-          this.applyData(data);
-          localStorage.setItem(CACHE_KEY, JSON.stringify(data));
-
-          document.getElementById("conn-dot").className = "w-2 h-2 rounded-full bg-emerald-300 shrink-0";
-          document.getElementById("conn-status-text").textContent = "Live • Tersinkron";
-          if (showFeedback) UI.toast("Data berhasil disinkronkan", "success");
-        } catch (err) {
-          document.getElementById("conn-dot").className = "w-2 h-2 rounded-full bg-rose-400 shrink-0";
-          document.getElementById("conn-status-text").textContent = "Offline / Gangguan Koneksi";
-          if (showFeedback) UI.toast(err.message, "error");
-        } finally {
-          State.isSyncing = false;
-          if (syncIcon) syncIcon.classList.remove("animate-spin");
-        }
-      },
-
-      startLiveSync() {
-        if (State.liveTimer) clearInterval(State.liveTimer);
-        State.liveTimer = setInterval(() => {
-          // Jangan ganggu saat kasir sedang scan QR atau mengetik PIN
-          const activeTag = document.activeElement?.tagName;
-          const isTypingPin = document.activeElement?.type === "password";
-          if (State.isScanning || isTypingPin || document.hidden) return;
-          this.syncData(false);
-        }, 8000);
-
-        document.addEventListener("visibilitychange", () => {
-          if (!document.hidden) this.syncData(false);
-        });
-      },
-
-      switchTab(tabName) {
-        const tabs = ["kasir", "bendahara", "wali"];
-        tabs.forEach(t => {
-          const section = document.getElementById("tab-" + t);
-          const btn = document.getElementById("nav-" + t);
-          if (t === tabName) {
-            section.style.display = t === "kasir" ? "" : "block";
-            btn.className = "tab-btn btn-tactile py-2 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 bg-white text-emerald-800 shadow-xs";
-          } else {
-            section.style.display = "none";
-            btn.className = "tab-btn btn-tactile py-2 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 text-emerald-100 hover:bg-white/10";
-          }
-        });
-
-        const mobileBar = document.getElementById("mobile-kasir-bar");
-        if (mobileBar) {
-          mobileBar.style.display = tabName === "kasir" ? "" : "none";
-        }
-        if (tabName !== "kasir" && State.isScanning) {
-          Kasir.stopScanner();
-        }
-      },
-
-      openSettingsModal() {
-        document.getElementById("api-url-input").value = State.apiUrl;
-        document.getElementById("settings-modal").classList.remove("hidden");
-      },
-      closeSettingsModal() {
-        document.getElementById("settings-modal").classList.add("hidden");
-      },
-      async saveApiUrl() {
-        const url = document.getElementById("api-url-input").value.trim();
-        if (!url) return UI.toast("URL tidak boleh kosong", "error");
-        State.apiUrl = url;
-        localStorage.setItem("kantin_api_url", url);
-        this.closeSettingsModal();
-        await this.syncData(true);
+      printReceipt() {
+        const printArea = document.getElementById("print-area");
+        const grid = document.getElementById("cards-print-grid");
+        const prevGrid = grid.innerHTML;
+        grid.innerHTML = document.getElementById("receipt-print-box").outerHTML;
+        document.getElementById("qr-card-modal").classList.remove("hidden");
+        window.print();
+        document.getElementById("qr-card-modal").classList.add("hidden");
+        grid.innerHTML = prevGrid;
       }
     };
 
-    // =========================================================================
     // MODUL 1: KASIR
-    // =========================================================================
     const Kasir = {
       renderProducts() {
         const grid = document.getElementById("product-grid");
@@ -1124,11 +1109,11 @@
         badge.classList.remove("hidden");
       },
 
-      async toggleScanner() {
-        if (State.isScanning) {
-          await this.stopScanner();
-        } else {
-          await this.startScanner();
+        if (tabName !== "kasir" && State.isScanning) {
+          Kasir.stopScanner();
+        }
+        if (tabName !== "bendahara" && State.isTopupScanning) {
+          Bendahara.stopTopupScanner();
         }
       },
 
@@ -1214,7 +1199,6 @@
             petugas: "Kasir"
           });
 
-          // Optimistic UI update: langsung perbarui saldo, stok, dan riwayat tanpa menunggu fetch ulang
           const uIdx = State.users.findIndex(u => u.ID_Santri === res.idSantri);
           if (uIdx !== -1) State.users[uIdx].Saldo = res.sisaSaldo;
 
@@ -1236,6 +1220,17 @@
           });
 
           UI.toast(`Berhasil! Sisa saldo ${res.nama}: ${Format.rp(res.sisaSaldo)}`, "success");
+          Receipt.show({
+            type: "JAJAN",
+            idTrx: res.idTrx,
+            timestamp: res.timestamp,
+            idSantri: res.idSantri,
+            nama: res.nama,
+            petugas: res.petugas,
+            detailItem: res.detailItem,
+            nominal: res.nominal,
+            sisaSaldo: res.sisaSaldo
+          });
           this.resetCart();
           this.renderRecent();
           Bendahara.renderAll();
@@ -1279,9 +1274,7 @@
       }
     };
 
-    // =========================================================================
-    // MODUL 2: BENDAHARA, MURID TERDAFTAR, CETAK ID CARD BIRU & MUTASI
-    // =========================================================================
+    // MODUL 2: BENDAHARA
     const Bendahara = {
       async unlock() {
         const pin = document.getElementById("admin-pin-input").value.trim();
@@ -1302,6 +1295,9 @@
       },
 
       switchSubTab(subName) {
+        if (subName !== "topup" && State.isTopupScanning) {
+          this.stopTopupScanner();
+        }
         const panels = ["topup", "master", "mutasi", "settlement"];
         panels.forEach(p => {
           const el = document.getElementById("admin-sub-" + p);
@@ -1323,7 +1319,6 @@
         document.getElementById("stat-settled").textContent = Format.rp(State.summary.totalSettled);
         document.getElementById("settle-available-info").textContent = Format.rp(State.summary.hakKantinBelumCair);
 
-        // Isi dropdown Top-Up & filter kelas
         const topupSel = document.getElementById("topup-santri-select");
         if (topupSel) {
           topupSel.innerHTML = State.users.map(u =>
@@ -1418,81 +1413,81 @@
               </div>
               <div class="bg-white p-1.5 rounded-lg shadow-xs shrink-0">
                 <div id="${qrContainerId}" class="w-[64px] h-[64px] flex items-center justify-center"></div>
-              </div>
-            </div>
-
-            <div class="text-[8px] text-sky-100/90 flex justify-between items-center border-t border-white/20 pt-1">
-              <span>Scan QR & masukkan PIN di Kasir</span>
-              <span class="font-bold">ID: ${u.ID_Santri}</span>
-            </div>
-          </div>
-        `;
+      async toggleTopupScanner() {
+        if (State.isTopupScanning) {
+          await this.stopTopupScanner();
+        } else {
+          await this.startTopupScanner();
+        }
       },
 
-      openSingleQrModal(idSantri) {
-        const u = State.users.find(x => x.ID_Santri === idSantri);
-        if (!u) return;
-        document.getElementById("qr-modal-title").textContent = `Kartu Jajan — ${u.Nama} (${u.ID_Santri})`;
-        const grid = document.getElementById("cards-print-grid");
-        const qrId = "qr-single-" + u.ID_Santri;
-        grid.innerHTML = this.buildBlueIdCardHTML(u, qrId);
-        document.getElementById("qr-card-modal").classList.remove("hidden");
+      async startTopupScanner() {
+        const container = document.getElementById("topup-qr-container");
+        container.classList.remove("hidden");
+        State.isTopupScanning = true;
 
-        setTimeout(() => {
-          const el = document.getElementById(qrId);
-          if (el) new QRCode(el, { text: String(u.ID_Santri), width: 64, height: 64, correctLevel: QRCode.CorrectLevel.M });
-        }, 50);
-      },
-
-      openBulkQrModal() {
-        const list = this.getFilteredStudents();
-        if (list.length === 0) return UI.toast("Tidak ada murid untuk dicetak", "error");
-
-        document.getElementById("qr-modal-title").textContent = `Cetak Massal (${list.length} Kartu ID Card)`;
-        const grid = document.getElementById("cards-print-grid");
-        grid.innerHTML = list.map((u, i) => this.buildBlueIdCardHTML(u, `qr-bulk-${i}`)).join("");
-        document.getElementById("qr-card-modal").classList.remove("hidden");
-
-        setTimeout(() => {
-          list.forEach((u, i) => {
-            const el = document.getElementById(`qr-bulk-${i}`);
-            if (el) new QRCode(el, { text: String(u.ID_Santri), width: 64, height: 64, correctLevel: QRCode.CorrectLevel.M });
-          });
-        }, 80);
-      },
-
-      closeQrModal() {
-        document.getElementById("qr-card-modal").classList.add("hidden");
-      },
-
-      fillEditUser(idSantri) {
-        const u = State.users.find(x => x.ID_Santri === idSantri);
-        if (!u) return;
-        document.getElementById("usr-id").value = u.ID_Santri;
-        document.getElementById("usr-nama").value = u.Nama;
-        document.getElementById("usr-kelas").value = u.Kelas || "";
-        document.getElementById("usr-limit").value = u.Limit_Harian || 0;
-        document.getElementById("usr-status").value = u.Status || "AKTIF";
-        document.getElementById("usr-pin").value = "";
-        UI.toast("Data " + u.Nama + " dimuat ke form edit di bawah", "info");
-      },
-
-      async saveUser() {
-        const payload = {
-          ID_Santri: document.getElementById("usr-id").value.trim().toUpperCase(),
-          Nama: document.getElementById("usr-nama").value.trim(),
-          Kelas: document.getElementById("usr-kelas").value.trim(),
-          Saldo: Number(document.getElementById("usr-saldo").value) || 0,
-          Limit_Harian: Number(document.getElementById("usr-limit").value) || 0,
-          PIN: document.getElementById("usr-pin").value.trim(),
-          Status: document.getElementById("usr-status").value
-        };
-        if (!payload.ID_Santri || !payload.Nama) return UI.toast("ID dan Nama wajib diisi", "error");
-
-        UI.showLoader("Menyimpan data murid...");
         try {
-          await App.apiCall("SAVE_USER", payload);
-          UI.toast("Data murid berhasil disimpan", "success");
+          State.topupScanner = new Html5Qrcode("topup-qr-reader");
+          await State.topupScanner.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 210, height: 210 }, aspectRatio: 1.0 },
+            async (decodedText) => {
+              const cleanId = decodedText.trim().toUpperCase();
+              const found = State.users.find(u => String(u.ID_Santri).toUpperCase() === cleanId);
+              if (found) {
+                document.getElementById("topup-santri-select").value = found.ID_Santri;
+                UI.toast(`Kartu terbaca: ${found.Nama} (${found.ID_Santri})`, "success");
+                await this.stopTopupScanner();
+                document.getElementById("topup-nominal").focus();
+              } else {
+                UI.toast("ID murid tidak ditemukan: " + cleanId, "error");
+              }
+            },
+            () => {}
+          );
+        } catch (err) {
+          UI.toast("Gagal membuka kamera. Pastikan izin kamera aktif.", "error");
+          await this.stopTopupScanner();
+        }
+      },
+
+      async stopTopupScanner() {
+        const container = document.getElementById("topup-qr-container");
+        if (container) container.classList.add("hidden");
+        State.isTopupScanning = false;
+        if (State.topupScanner) {
+          try {
+            await State.topupScanner.stop();
+            State.topupScanner.clear();
+          } catch (e) {}
+          State.topupScanner = null;
+        }
+      },
+
+      async submitTopup() {
+        const idSantri = document.getElementById("topup-santri-select").value;
+        const nominal = Number(document.getElementById("topup-nominal").value) || 0;
+        const metode = document.getElementById("topup-metode").value;
+        const petugas = document.getElementById("topup-petugas").value.trim() || "Bendahara";
+
+        if (!idSantri || nominal <= 0) return UI.toast("Pilih murid dan isi nominal top-up", "error");
+
+        UI.showLoader("Menambahkan saldo...");
+        try {
+          const res = await App.apiCall("PROCESS_TOPUP", { idSantri, nominal, metode, petugas });
+          document.getElementById("topup-nominal").value = "";
+          UI.toast(`Top-Up ${res.nama} berhasil! Saldo baru: ${Format.rp(res.saldoBaru)}`, "success");
+          Receipt.show({
+            type: "TOPUP",
+            idTrx: res.idTrx,
+            timestamp: res.timestamp,
+            idSantri: res.idSantri,
+            nama: res.nama,
+            petugas: res.petugas,
+            detailItem: res.detailItem,
+            nominal: res.nominal,
+            sisaSaldo: res.saldoBaru
+          });
           await App.syncData(false);
         } catch (err) {
           UI.toast(err.message, "error");
@@ -1682,9 +1677,7 @@
       }
     };
 
-    // =========================================================================
     // MODUL 3: PORTAL WALI MURID
-    // =========================================================================
     const Wali = {
       async cekSaldo() {
         const idSantri = document.getElementById("wali-id-input").value.trim().toUpperCase();
