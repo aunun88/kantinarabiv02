@@ -63,6 +63,8 @@
         display: none !important;
       }
       .id-card-item {
+        width: 85.6mm !important;
+        height: 54mm !important;
         break-inside: avoid;
         page-break-inside: avoid;
         -webkit-print-color-adjust: exact !important;
@@ -77,44 +79,66 @@
   <div id="toast-container" class="fixed top-4 right-4 z-[70] flex flex-col gap-2 max-w-xs w-full pointer-events-none no-print"></div>
 
   <!-- HEADER UTAMA -->
-  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-2xs no-print">
-    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
-      <!-- Brand & Live Status -->
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center font-extrabold text-lg shadow-sm shrink-0">
-          KA
-        </div>
-        <div class="min-w-0">
-          <h1 id="header-kantin-name" class="font-extrabold text-sm sm:text-base text-slate-900 truncate">Kantin Arabi</h1>
-          <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-            <span id="conn-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-            <span id="conn-text" class="truncate">Menghubungkan...</span>
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-2xs no-print">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6">
+      <!-- Baris Atas: Brand, Status Live, & Tombol Aksi -->
+      <div class="h-14 sm:h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center font-extrabold text-base shadow-sm shrink-0">
+            KA
+          </div>
+          <div class="min-w-0">
+            <h1 id="header-kantin-name" class="font-extrabold text-sm sm:text-base text-slate-900 truncate leading-tight">Kantin Arabi</h1>
+            <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 mt-0.5">
+              <span id="conn-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+              <span id="conn-text" class="truncate">Menghubungkan...</span>
+            </div>
           </div>
         </div>
+
+        <!-- Navigasi Desktop (Tampil sejajar rapi di layar md ke atas) -->
+        <nav class="hidden md:flex items-center gap-1.5 bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/80">
+          <button type="button" onclick="App.switchTab('kasir')" id="nav-kasir-desktop" class="btn-tactile flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white shadow-xs">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            <span>Kasir Kantin</span>
+          </button>
+          <button type="button" onclick="App.switchTab('bendahara')" id="nav-bendahara-desktop" class="btn-tactile flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            <span>Admin & Murid</span>
+          </button>
+          <button type="button" onclick="App.switchTab('wali')" id="nav-wali-desktop" class="btn-tactile flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+            <span>Portal Wali</span>
+          </button>
+        </nav>
+
+        <!-- Aksi Cepat Header -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="App.syncData(true)" title="Sinkronkan Data Sekarang" class="btn-tactile flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200/80 text-xs font-bold">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span class="hidden sm:inline">Sync</span>
+          </button>
+          <button type="button" onclick="App.openSettingsModal()" title="Konfigurasi Backend" class="btn-tactile p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </button>
+        </div>
       </div>
 
-      <!-- Navigasi Tab Utama -->
-      <nav class="flex items-center gap-1 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/70">
-        <button type="button" onclick="App.switchTab('kasir')" id="nav-kasir" class="btn-tactile px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white shadow-xs">
-          Kasir
+      <!-- Baris Bawah Khusus Mobile: 3 Kolom Penuh Proporsional -->
+      <nav class="grid md:hidden grid-cols-3 gap-1.5 pb-2.5">
+        <button type="button" onclick="App.switchTab('kasir')" id="nav-kasir-mobile" class="btn-tactile flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white shadow-xs">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          <span>Kasir</span>
         </button>
-        <button type="button" onclick="App.switchTab('bendahara')" id="nav-bendahara" class="btn-tactile px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900">
-          Admin & Murid
+        <button type="button" onclick="App.switchTab('bendahara')" id="nav-bendahara-mobile" class="btn-tactile flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-bold transition-all bg-slate-100 text-slate-600">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <span>Admin & Murid</span>
         </button>
-        <button type="button" onclick="App.switchTab('wali')" id="nav-wali" class="btn-tactile px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900">
-          Cek Wali
+        <button type="button" onclick="App.switchTab('wali')" id="nav-wali-mobile" class="btn-tactile flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-bold transition-all bg-slate-100 text-slate-600">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+          <span>Cek Wali</span>
         </button>
       </nav>
-
-      <!-- Aksi Cepat Header -->
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" onclick="App.syncData(true)" title="Sinkronkan Data Sekarang" class="btn-tactile p-2.5 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border border-slate-200/80">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-        </button>
-        <button type="button" onclick="App.openSettingsModal()" title="Konfigurasi Backend" class="btn-tactile p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200/80">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-        </button>
-      </div>
     </div>
   </header>
 
@@ -662,17 +686,20 @@
 
   <!-- MODAL KARTU QR ID CARD MURID -->
   <div id="qr-card-modal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="font-extrabold text-sm text-slate-900">Kartu Jajan Cashless</h3>
-        <button type="button" onclick="Bendahara.closeQrModal()" class="text-xs font-bold text-slate-500 hover:text-slate-800">Tutup ✕</button>
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="font-extrabold text-sm text-slate-900">Pratinjau Kartu Jajan (Ukuran CR80)</h3>
+          <p class="text-[11px] text-slate-500">Standar ukuran kartu ATM/ID Card (85.6 × 54 mm)</p>
+        </div>
+        <button type="button" onclick="Bendahara.closeQrModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold text-slate-600 hover:text-slate-900">Tutup ✕</button>
       </div>
-      <div id="single-card-preview" class="flex justify-center"></div>
-      <div class="grid grid-cols-2 gap-2">
-        <button type="button" onclick="Bendahara.printSingleCard()" class="btn-tactile bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs">
+      <div id="single-card-preview" class="flex justify-center py-2 overflow-x-auto"></div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="Bendahara.printSingleCard()" class="btn-tactile bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-xs shadow-xs">
           Cetak Kartu Ini
         </button>
-        <button type="button" onclick="Bendahara.closeQrModal()" class="btn-tactile bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs">
+        <button type="button" onclick="Bendahara.closeQrModal()" class="btn-tactile bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl text-xs">
           Selesai
         </button>
       </div>
@@ -1072,11 +1099,17 @@
         State.activeTab = tab;
         ["kasir", "bendahara", "wali"].forEach(t => {
           document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
-          const btn = document.getElementById(`nav-${t}`);
-          if (t === tab) {
-            btn.className = "btn-tactile px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white shadow-xs";
-          } else {
-            btn.className = "btn-tactile px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900";
+          const btnDesk = document.getElementById(`nav-${t}-desktop`);
+          const btnMob = document.getElementById(`nav-${t}-mobile`);
+          if (btnDesk) {
+            btnDesk.className = t === tab
+              ? "btn-tactile flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white shadow-xs"
+              : "btn-tactile flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900";
+          }
+          if (btnMob) {
+            btnMob.className = t === tab
+              ? "btn-tactile flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white shadow-xs"
+              : "btn-tactile flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-bold transition-all bg-slate-100 text-slate-600";
           }
         });
         document.getElementById("mobile-cart-bar").classList.toggle("hidden", tab !== "kasir");
@@ -1696,24 +1729,45 @@
 
       buildCardHtml(u, qrContainerId) {
         return `
-          <div class="id-card-item w-[270px] rounded-2xl overflow-hidden border-2 border-blue-700 bg-gradient-to-br from-blue-800 via-blue-700 to-sky-600 text-white shadow-md p-4 flex flex-col justify-between">
-            <div class="flex items-center justify-between border-b border-white/25 pb-2">
-              <div>
-                <p class="text-[10px] font-bold uppercase tracking-wider text-sky-200">Kartu Jajan Cashless</p>
-                <h4 class="font-extrabold text-sm leading-tight">${State.namaKantin}</h4>
+          <div class="id-card-item relative overflow-hidden rounded-2xl border border-slate-300 bg-gradient-to-br from-slate-900 via-blue-950 to-emerald-950 text-white shadow-lg flex flex-col justify-between select-none" style="width: 324px; height: 204px; padding: 14px 16px;">
+            <!-- Dekorasi Cahaya Halus -->
+            <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-emerald-400/15 pointer-events-none"></div>
+            <div class="absolute -left-6 -bottom-10 w-24 h-24 rounded-full bg-blue-400/15 pointer-events-none"></div>
+
+            <!-- Header Kartu -->
+            <div class="relative z-10 flex items-center justify-between border-b border-white/15 pb-2">
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 font-black text-xs flex items-center justify-center shadow-xs">
+                  KA
+                </div>
+                <div>
+                  <p class="text-[8px] font-bold uppercase tracking-[0.15em] text-emerald-300 leading-none">Kartu Jajan Santri</p>
+                  <h4 class="font-extrabold text-xs tracking-wide text-white leading-tight mt-0.5">${State.namaKantin}</h4>
+                </div>
               </div>
-              <span class="bg-white/20 text-white font-extrabold text-xs px-2 py-0.5 rounded-md">${u.ID_Santri}</span>
+              <span class="bg-white/15 border border-white/20 text-emerald-200 font-mono font-extrabold text-[11px] px-2 py-0.5 rounded-md">
+                ${u.ID_Santri}
+              </span>
             </div>
-            <div class="my-3 flex items-center gap-3">
-              <div id="${qrContainerId}" class="bg-white p-1.5 rounded-xl shrink-0"></div>
-              <div class="min-w-0">
-                <p class="font-extrabold text-sm leading-snug break-words">${u.Nama}</p>
-                <p class="text-xs text-sky-100 mt-1">Kelas: ${u.Kelas}</p>
+
+            <!-- Isi Tengah: QR Code + Identitas Murid -->
+            <div class="relative z-10 flex items-center gap-3.5 my-auto py-1">
+              <div class="bg-white p-2 rounded-xl shadow-md shrink-0 flex items-center justify-center">
+                <div id="${qrContainerId}"></div>
+              </div>
+              <div class="min-w-0 flex-1 space-y-1">
+                <span class="inline-block text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                  Kelas ${u.Kelas || "-"}
+                </span>
+                <p class="font-extrabold text-sm text-white leading-snug line-clamp-2 break-words">${u.Nama}</p>
+                <p class="text-[10px] text-slate-300 font-medium">Cashless • Aman • Transparan</p>
               </div>
             </div>
-            <div class="text-[9px] text-sky-100/90 border-t border-white/20 pt-1.5 flex justify-between">
-              <span>Scan QR saat jajan</span>
-              <span>Jaga kerahasiaan PIN</span>
+
+            <!-- Footer Kartu -->
+            <div class="relative z-10 flex items-center justify-between text-[8.5px] text-slate-300/90 border-t border-white/15 pt-1.5">
+              <span>Pindai QR saat bertransaksi di kantin</span>
+              <span class="font-semibold text-amber-300">Jaga Rahasia PIN</span>
             </div>
           </div>
         `;
@@ -1726,8 +1780,10 @@
         preview.innerHTML = this.buildCardHtml(u, "single-qr-target");
         new QRCode(document.getElementById("single-qr-target"), {
           text: u.ID_Santri,
-          width: 84,
-          height: 84,
+          width: 82,
+          height: 82,
+          colorDark: "#0f172a",
+          colorLight: "#ffffff",
           correctLevel: QRCode.CorrectLevel.M
         });
         document.getElementById("qr-card-modal").classList.remove("hidden");
@@ -1739,7 +1795,7 @@
 
       printSingleCard() {
         const printArea = document.getElementById("print-area");
-        printArea.innerHTML = `<div class="p-4">${document.getElementById("single-card-preview").innerHTML}</div>`;
+        printArea.innerHTML = `<div style="padding: 10mm;">${document.getElementById("single-card-preview").innerHTML}</div>`;
         document.body.classList.remove("print-mode-receipt");
         document.body.classList.add("print-mode-cards");
         window.print();
@@ -1752,7 +1808,7 @@
       printAllCards() {
         if (State.users.length === 0) return UI.toast("Belum ada data murid untuk dicetak", "error");
         const printArea = document.getElementById("print-area");
-        printArea.innerHTML = `<div style="display:grid; grid-template-columns: repeat(2, 1fr); gap: 14px;">` +
+        printArea.innerHTML = `<div style="display:grid; grid-template-columns: repeat(2, 85.6mm); gap: 8mm; justify-content: center; padding: 6mm;">` +
           State.users.map((u, i) => this.buildCardHtml(u, `mass-qr-${i}`)).join("") +
           `</div>`;
 
@@ -1761,8 +1817,10 @@
           if (el) {
             new QRCode(el, {
               text: u.ID_Santri,
-              width: 80,
-              height: 80,
+              width: 82,
+              height: 82,
+              colorDark: "#0f172a",
+              colorLight: "#ffffff",
               correctLevel: QRCode.CorrectLevel.M
             });
           }
