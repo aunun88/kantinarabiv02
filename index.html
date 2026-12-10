@@ -589,6 +589,10 @@
               <input type="text" id="stl-bendahara" placeholder="Nama Bendahara" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5" />
             </div>
             <input type="text" id="stl-catatan" placeholder="Catatan pencairan (opsional)" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5" />
+            <div class="pt-1 border-t border-slate-100">
+              <label class="text-[11px] font-bold text-slate-600 block mb-1">Konfirmasi PIN Admin</label>
+              <input type="password" inputmode="numeric" id="stl-pin-admin" placeholder="Masukkan PIN Admin untuk mencairkan" class="w-full text-xs font-extrabold tracking-widest border border-slate-300 focus:border-blue-500 rounded-xl px-3 py-2.5 bg-slate-50" />
+            </div>
             <button type="button" onclick="Bendahara.submitSettlement()" class="btn-tactile w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-xs shadow-sm">
               Catat Pencairan Dana
             </button>
@@ -2061,16 +2065,22 @@
           penerima: document.getElementById("stl-penerima").value.trim(),
           metode: document.getElementById("stl-metode").value,
           bendahara: document.getElementById("stl-bendahara").value.trim() || "Bendahara",
-          catatan: document.getElementById("stl-catatan").value.trim()
+          catatan: document.getElementById("stl-catatan").value.trim(),
+          pinAdmin: document.getElementById("stl-pin-admin").value.trim()
         };
         if (payload.nominal <= 0 || !payload.penerima) {
           return UI.toast("Nominal pencairan dan nama penerima wajib diisi!", "error");
         }
-        UI.loading(true, "Mencatat pencairan dana...");
+        if (!payload.pinAdmin) {
+          document.getElementById("stl-pin-admin").focus();
+          return UI.toast("Masukkan PIN Admin untuk konfirmasi pencairan!", "error");
+        }
+        UI.loading(true, "Memverifikasi & mencatat pencairan...");
         try {
           await App.apiCall("PROCESS_SETTLEMENT", payload);
           document.getElementById("stl-nominal").value = "";
           document.getElementById("stl-catatan").value = "";
+          document.getElementById("stl-pin-admin").value = "";
           UI.toast("Pencairan dana berhasil dicatat!", "success");
           await App.syncData(false, true);
         } catch (err) {
