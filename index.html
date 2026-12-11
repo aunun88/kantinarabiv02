@@ -1977,37 +1977,47 @@
 
       buildIdCardHtml(u, qrDomId) {
         return `
-          <div class="id-card-item relative overflow-hidden rounded-2xl border border-slate-300 bg-white text-slate-900 shadow-sm flex flex-col justify-between p-3.5" style="width:85.6mm;height:54mm;box-sizing:border-box;">
-            <div class="flex items-center justify-between border-b-2 border-emerald-600 pb-1.5">
-              <div class="flex items-center gap-2 min-w-0">
-                <div class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-extrabold text-[10px] flex items-center justify-center shrink-0">KA</div>
+          <div class="id-card-item relative overflow-hidden rounded-[16px] text-white shadow-md flex flex-col justify-between px-4 py-3.5" style="width:85.6mm;height:54mm;box-sizing:border-box;background:linear-gradient(135deg,#0c1638 0%,#0f1e45 55%,#062c2b 100%);border:1px solid #1e293b;">
+            <!-- Dekorasi Lingkaran Latar -->
+            <div style="position:absolute;right:-14mm;top:-12mm;width:36mm;height:36mm;border-radius:9999px;background:rgba(20,184,166,0.16);pointer-events:none;"></div>
+            <div style="position:absolute;left:-10mm;bottom:-12mm;width:28mm;height:28mm;border-radius:9999px;background:rgba(59,130,246,0.14);pointer-events:none;"></div>
+
+            <!-- Baris Atas: Logo KA + Judul + Pill ID -->
+            <div class="relative z-10 flex items-center justify-between border-b border-slate-600/60 pb-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-lg font-extrabold text-[11px] flex items-center justify-center shrink-0" style="background:#10b981;color:#052e16;">KA</div>
                 <div class="min-w-0">
-                  <div class="font-extrabold text-[10px] text-emerald-800 leading-tight uppercase truncate">${UI.esc(State.namaKantin)}</div>
-                  <div class="text-[8px] font-semibold text-slate-500 uppercase tracking-wider">Kartu Jajan Cashless</div>
+                  <div class="font-extrabold text-[8px] uppercase tracking-[0.14em] leading-tight" style="color:#34d399;">KARTU JAJAN SANTRI</div>
+                  <div class="font-extrabold text-[12px] text-white leading-tight truncate">${UI.esc(State.namaKantin)}</div>
                 </div>
               </div>
-              <span class="text-[10px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-md shrink-0">${UI.esc(u.ID_Santri)}</span>
-            </div>
-
-            <div class="flex items-center justify-between gap-2.5 my-auto py-1">
-              <div class="min-w-0 flex-1 space-y-1">
-                <div>
-                  <div class="text-[8px] font-bold uppercase tracking-wider text-slate-400">Nama Santri / Murid</div>
-                  <div class="font-extrabold text-xs text-slate-900 leading-snug truncate">${UI.esc(u.Nama)}</div>
-                </div>
-                <div class="flex items-center gap-3 text-[10px] text-slate-600">
-                  <span>Kelas: <strong class="text-slate-900">${UI.esc(u.Kelas || "-")}</strong></span>
-                  <span>ID: <strong class="text-slate-900">${UI.esc(u.ID_Santri)}</strong></span>
-                </div>
-              </div>
-              <div class="bg-white border border-slate-200 p-1.5 rounded-xl shrink-0">
-                <div id="${qrDomId}" class="w-[62px] h-[62px]"></div>
+              <div class="px-2.5 py-1 rounded-lg font-extrabold text-[10px] tracking-wider shrink-0" style="background:rgba(255,255,255,0.12);border:1px solid rgba(148,163,184,0.45);color:#6ee7b7;">
+                ${UI.esc(u.ID_Santri)}
               </div>
             </div>
 
-            <div class="flex items-center justify-between text-[8px] font-semibold text-slate-500 border-t border-slate-200 pt-1">
-              <span>Tempel / Scan QR di Kasir Kantin</span>
-              <span class="text-emerald-700 font-bold">PIN Rahasia</span>
+            <!-- Baris Tengah: QR Code di Kiri & Identitas Santri di Kanan -->
+            <div class="relative z-10 flex items-center gap-3.5 my-auto py-1">
+              <div class="bg-white p-1.5 rounded-2xl shadow-sm shrink-0 flex items-center justify-center" style="width:88px;height:88px;">
+                <div id="${qrDomId}" class="w-[76px] h-[76px]"></div>
+              </div>
+              <div class="min-w-0 flex-1 space-y-1.5">
+                <span class="inline-block px-2.5 py-0.5 rounded-md font-extrabold text-[9px] uppercase tracking-wider" style="background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.45);color:#6ee7b7;">
+                  KELAS ${UI.esc(u.Kelas || "-")}
+                </span>
+                <div class="font-extrabold text-[13px] text-white uppercase tracking-wide leading-snug truncate">
+                  ${UI.esc(u.Nama)}
+                </div>
+                <div class="text-[9.5px] font-medium text-slate-300">
+                  Cashless • Aman • Transparan
+                </div>
+              </div>
+            </div>
+
+            <!-- Baris Bawah: Catatan Footer -->
+            <div class="relative z-10 flex items-center justify-between text-[8.5px] border-t border-slate-600/60 pt-1.5">
+              <span class="text-slate-300 font-medium">Pindai QR saat bertransaksi di kantin</span>
+              <span class="font-extrabold" style="color:#facc15;">Jaga Rahasia PIN</span>
             </div>
           </div>
         `;
@@ -2021,8 +2031,10 @@
         box.innerHTML = this.buildIdCardHtml(u, "single-qr-canvas");
         new QRCode(document.getElementById("single-qr-canvas"), {
           text: u.ID_Santri,
-          width: 62,
-          height: 62,
+          width: 76,
+          height: 76,
+          colorDark: "#0b1437",
+          colorLight: "#ffffff",
           correctLevel: QRCode.CorrectLevel.M
         });
         document.getElementById("qr-card-modal")?.classList.remove("hidden");
@@ -2057,8 +2069,10 @@
           if (el) {
             new QRCode(el, {
               text: u.ID_Santri,
-              width: 62,
-              height: 62,
+              width: 76,
+              height: 76,
+              colorDark: "#0b1437",
+              colorLight: "#ffffff",
               correctLevel: QRCode.CorrectLevel.M
             });
           }
