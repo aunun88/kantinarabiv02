@@ -987,6 +987,25 @@
     </div>
   </div>
 
+  <!-- MODAL PRATINJAU KARTU ID CARD TUNGGAL -->
+  <div id="qr-card-modal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <h3 class="font-extrabold text-sm text-slate-900">Pratinjau Kartu Jajan Santri</h3>
+        <button type="button" onclick="Bendahara.closeQrModal()" class="px-2 py-1 rounded-lg bg-slate-100 text-xs font-bold text-slate-600">✕</button>
+      </div>
+      <div id="single-card-preview" class="flex justify-center"></div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="Bendahara.closeQrModal()" class="btn-tactile bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs">
+          Tutup
+        </button>
+        <button type="button" onclick="Bendahara.printSingleCard()" class="btn-tactile bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs">
+          Cetak Kartu Ini
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- AREA KHUSUS CETAK KARTU ID CARD -->
   <div id="print-area" class="hidden"></div>
 
@@ -1474,6 +1493,144 @@
         this.startLiveSync();
         if (!State.appAuthenticated) {
           this.showAppLoginGate();
+        }
+      },
+
+      copyShareableUrl() {
+        const val = (document.getElementById("api-url-input")?.value || State.apiUrl || "").trim();
+        if (!val || !val.startsWith("http")) {
+          return UI.toast("Masukkan atau simpan URL Apps Script terlebih dahulu!", "error");
+        }
+        const shareUrl = `${window.location.origin}${window.location.pathname}?api=${encodeURIComponent(val)}`;
+        UI.copyFallback(shareUrl);
+        UI.toast("Link siap pakai berhasil disalin!", "success");
+      }
+    };
+
+    const Kasir = {
+      populateSantriSelect() {
+        const sel = document.getElementById("kasir-santri-select");
+        if (!sel) return;
+        const prev = State.selectedSantri ? State.selectedSantri.ID_Santri : sel.value;
+        sel.innerHTML = `<option value="">-- Pilih dari Daftar Murid --</option>` +
+          State.users
+            .filter(u => String(u.Status || "AKTIF").toUpperCase() === "AKTIF")
+            .map(u => `<option value="${u.ID_Santri}">${u.Kelas ? `[${u.Kelas}] ` : ""}${u.Nama} (${u.ID_Santri})</option>`)
+            .join("");
+        if (prev) sel.value = prev;
+      },
+
+      handleSearchInput(query) {
+        const dropdown = document.getElementById("kasir-search-dropdown");
+        if (!dropdown) return;
+        const q = String(query || "").trim().toLowerCase();
+        if (!q) {
+          dropdown.classList.add("hidden");
+          dropdown.innerHTML = "";
+          return;
+        }
+        const exactMatch = State.users.find(u => u.ID_Santri.toLowerCase() === q);
+        if (exactMatch && q.length >= 3) {
+          this.selectSantriById(exactMatch.ID_Santri);
+          dropdown.classList.add("hidden");
+          return;
+        }
+        const matches = State.users.filter(u =>
+          u.ID_Santri.toLowerCase().includes(q) ||
+          u.Nama.toLowerCase().includes(q) ||
+          String(u.Kelas || "").toLowerCase().includes(q)
+        ).slice(0, 8);
+
+        if (matches.length === 0) {
+          dropdown.innerHTML = `<div class="px-3 py-2.5 text-xs text-slate-400">Murid tidak ditemukan</div>`;
+        } else {
+          dropdown.innerHTML = matches.map(u => `
+            <button type="button" onclick="Kasir.selectSantriById('${u.ID_Santri}')" class="w-full text-left px-3 py-2 hover:bg-emerald-50 border-b border-slate-100 last:border-none flex items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-bold text-slate-800">${u.Nama}</p>
+                <p class="text-[10px] text-slate-500">${u.ID_Santri} • Kelas ${u.Kelas || "-"}</p>
+              </div>
+              <span class="text-xs font-extrabold text-emerald-700">${Format.rp(u.Saldo)}</span>
+            </button>
+          `).join("");
+        }
+        dropdown.classList.remove("hidden");
+      },
+
+      selectSantriById(rawId) {
+        const cleanId = String(rawId || "").trim().toUpperCase();
+        const dropdown = document.getElementById("kasir-search-dropdown");
+        if (dropdown) dropdown.classList.add("hidden");
+
+        if (!cleanId) {
+          this.clearSantri();
+          return;
+        }
+        const found = State.users.find(u => u.ID_Santri.toUpperCase() === cleanId);
+        if (!found) {
+          return UI.toast(`Murid dengan ID "${cleanId}" tidak ditemukan!`, "error");
+        }
+        if (String(found.Status || "AKTIF").toUpperCase() !== "AKTIF") {
+          return UI.toast(`Kartu ${found.Nama} sedang diblokir / nonaktif!`, "error");
+        }
+
+        State.selectedSantri = found;
+        const inputEl = document.getElementById("kasir-santri-input");
+        const selectEl = document.getElementById("kasir-santri-select");
+        if (inputEl) inputEl.value = found.ID_Santri;
+        if (selectEl) selectEl.value = found.ID_Santri;
+        this.renderSelectedSantri();
+      },
+
+      renderSelectedSantri() {
+        const s = State.selectedSantri;
+        const card = document.getElementById("selected-santri-card");
+        const deskName = document.getElementById("chk-santri-name-desktop");
+        const deskSaldo = document.getElementById("chk-santri-saldo-desktop");
+        const deskBanner = document.getElementById("checkout-santri-banner-desktop");
+        const mobName = document.getElementById("chk-santri-name-mobile");
+        const mobSaldo = document.getElementById("chk-santri-saldo-mobile");
+
+        if (!s) {
+          if (card) card.classList.add("hidden");
+          if (deskName) deskName.textContent = "Belum ada murid dipilih";
+          if (deskSaldo) deskSaldo.textContent = "-";
+          if (deskBanner) deskBanner.className = "rounded-2xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 flex items-center justify-between gap-2";
+          if (mobName) mobName.textContent = "Belum ada murid dipilih";
+          if (mobSaldo) mobSaldo.textContent = "Rp 0";
+          return;
+        }
+
+        if (card) card.classList.remove("hidden");
+        document.getElementById("sc-id").textContent = s.ID_Santri;
+        document.getElementById("sc-kelas").textContent = `Kelas ${s.Kelas || "-"}`;
+        document.getElementById("sc-nama").textContent = s.Nama;
+        document.getElementById("sc-limit").textContent = s.Limit_Harian > 0
+          ? `Limit Harian: ${Format.rp(s.Limit_Harian)}`
+          : "Limit Harian: Tanpa Batas";
+        document.getElementById("sc-saldo").textContent = Format.rp(s.Saldo);
+
+        if (deskName) deskName.textContent = `${s.Nama} (${s.ID_Santri} • ${s.Kelas || "-"})`;
+        if (deskSaldo) deskSaldo.textContent = Format.rp(s.Saldo);
+        if (deskBanner) deskBanner.className = "rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 flex items-center justify-between gap-2";
+        if (mobName) mobName.textContent = `${s.Nama} (${s.ID_Santri} • ${s.Kelas || "-"})`;
+        if (mobSaldo) mobSaldo.textContent = Format.rp(s.Saldo);
+      },
+
+      clearSantri() {
+        State.selectedSantri = null;
+        const inputEl = document.getElementById("kasir-santri-input");
+        const selectEl = document.getElementById("kasir-santri-select");
+        if (inputEl) inputEl.value = "";
+        if (selectEl) selectEl.value = "";
+        this.renderSelectedSantri();
+      },
+
+      async toggleScanner() {
+        if (State.qrScanner) {
+          await this.stopScanner();
+        } else {
+          await this.startScanner();
         }
       },
 
