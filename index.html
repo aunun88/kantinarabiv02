@@ -1977,30 +1977,37 @@
 
       buildIdCardHtml(u, qrDomId) {
         return `
-          <div class="id-card-item rounded-2xl overflow-hidden border border-emerald-700/40 shadow-sm bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-800 text-white p-3.5 flex flex-col justify-between" style="width:85.6mm;height:54mm;">
-            <div class="flex items-center justify-between border-b border-white/20 pb-1.5">
-              <div class="flex items-center gap-2">
-                <div class="w-6 h-6 rounded-lg bg-white text-emerald-800 font-extrabold text-[10px] flex items-center justify-center">KA</div>
-                <div>
-                  <div class="font-extrabold text-[11px] leading-tight uppercase">${UI.esc(State.namaKantin)}</div>
-                  <div class="text-[8px] text-emerald-200 tracking-wider uppercase">Kartu Jajan Cashless Santri</div>
+          <div class="id-card-item relative overflow-hidden rounded-2xl border border-slate-300 bg-white text-slate-900 shadow-sm flex flex-col justify-between p-3.5" style="width:85.6mm;height:54mm;box-sizing:border-box;">
+            <div class="flex items-center justify-between border-b-2 border-emerald-600 pb-1.5">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-extrabold text-[10px] flex items-center justify-center shrink-0">KA</div>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-[10px] text-emerald-800 leading-tight uppercase truncate">${UI.esc(State.namaKantin)}</div>
+                  <div class="text-[8px] font-semibold text-slate-500 uppercase tracking-wider">Kartu Jajan Cashless</div>
                 </div>
               </div>
-              <span class="text-[10px] font-extrabold bg-white/20 px-2 py-0.5 rounded">${UI.esc(u.ID_Santri)}</span>
+              <span class="text-[10px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-md shrink-0">${UI.esc(u.ID_Santri)}</span>
             </div>
+
             <div class="flex items-center justify-between gap-2.5 my-auto py-1">
-              <div class="min-w-0 flex-1">
-                <div class="text-[8px] uppercase tracking-wider text-emerald-200">Nama Pemegang Kartu</div>
-                <div class="font-extrabold text-xs leading-snug truncate">${UI.esc(u.Nama)}</div>
-                <div class="text-[10px] text-emerald-100 mt-0.5">Kelas: <strong>${UI.esc(u.Kelas || "-")}</strong></div>
+              <div class="min-w-0 flex-1 space-y-1">
+                <div>
+                  <div class="text-[8px] font-bold uppercase tracking-wider text-slate-400">Nama Santri / Murid</div>
+                  <div class="font-extrabold text-xs text-slate-900 leading-snug truncate">${UI.esc(u.Nama)}</div>
+                </div>
+                <div class="flex items-center gap-3 text-[10px] text-slate-600">
+                  <span>Kelas: <strong class="text-slate-900">${UI.esc(u.Kelas || "-")}</strong></span>
+                  <span>ID: <strong class="text-slate-900">${UI.esc(u.ID_Santri)}</strong></span>
+                </div>
               </div>
-              <div class="bg-white p-1.5 rounded-xl shrink-0">
-                <div id="${qrDomId}" class="w-[58px] h-[58px]"></div>
+              <div class="bg-white border border-slate-200 p-1.5 rounded-xl shrink-0">
+                <div id="${qrDomId}" class="w-[62px] h-[62px]"></div>
               </div>
             </div>
-            <div class="flex items-center justify-between text-[8px] text-emerald-200 border-t border-white/15 pt-1">
-              <span>Scan QR saat transaksi di kantin</span>
-              <span>Jaga kerahasiaan PIN</span>
+
+            <div class="flex items-center justify-between text-[8px] font-semibold text-slate-500 border-t border-slate-200 pt-1">
+              <span>Tempel / Scan QR di Kasir Kantin</span>
+              <span class="text-emerald-700 font-bold">PIN Rahasia</span>
             </div>
           </div>
         `;
@@ -2014,8 +2021,8 @@
         box.innerHTML = this.buildIdCardHtml(u, "single-qr-canvas");
         new QRCode(document.getElementById("single-qr-canvas"), {
           text: u.ID_Santri,
-          width: 58,
-          height: 58,
+          width: 62,
+          height: 62,
           correctLevel: QRCode.CorrectLevel.M
         });
         document.getElementById("qr-card-modal")?.classList.remove("hidden");
@@ -2050,8 +2057,8 @@
           if (el) {
             new QRCode(el, {
               text: u.ID_Santri,
-              width: 58,
-              height: 58,
+              width: 62,
+              height: 62,
               correctLevel: QRCode.CorrectLevel.M
             });
           }
