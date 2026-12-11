@@ -78,6 +78,45 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-container" class="fixed top-4 right-4 z-[70] flex flex-col gap-2 max-w-xs w-full pointer-events-none no-print"></div>
 
+  <!-- LAYAR LOGIN AWAL SAAT MEMBUKA APLIKASI -->
+  <div id="app-login-gate" class="hidden fixed inset-0 z-[55] bg-slate-900/80 backdrop-blur-md flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white mx-auto flex items-center justify-center font-extrabold text-xl shadow-md">
+          KA
+        </div>
+        <h2 id="login-kantin-title" class="font-extrabold text-lg text-slate-900">Kantin Arabi</h2>
+        <p class="text-xs text-slate-500">Masukkan PIN Petugas Kasir atau PIN Admin untuk membuka aplikasi.</p>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 uppercase tracking-wider block mb-1.5 text-center">PIN Akses Petugas</label>
+          <input type="password" inputmode="numeric" maxlength="8" id="app-login-pin" onkeyup="if(event.key==='Enter') App.submitAppLogin()" placeholder="••••••" class="w-full text-center tracking-[0.45em] font-extrabold text-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 rounded-2xl px-4 py-3 outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="App.submitAppLogin('KASIR')" class="btn-tactile bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs shadow-sm">
+            Masuk Kasir
+          </button>
+          <button type="button" onclick="App.submitAppLogin('ADMIN')" class="btn-tactile bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl text-xs shadow-sm">
+            Masuk Admin
+          </button>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button type="button" onclick="App.enterWaliGuestMode()" class="text-xs font-bold text-emerald-700 hover:underline">
+          Portal Wali Murid →
+        </button>
+        <button type="button" onclick="App.openSettingsModal()" title="Pengaturan Backend (Wajib PIN Admin)" class="btn-tactile flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>API</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- HEADER UTAMA -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-2xs no-print">
     <div class="max-w-6xl mx-auto px-3 sm:px-6">
@@ -118,8 +157,11 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
             <span class="hidden sm:inline">Sync</span>
           </button>
-          <button type="button" onclick="App.openSettingsModal()" title="Konfigurasi Backend" class="btn-tactile p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80">
+          <button type="button" onclick="App.openSettingsModal()" title="Konfigurasi Backend (Terkunci PIN Admin)" class="btn-tactile p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </button>
+          <button type="button" onclick="App.lockAppSession()" title="Kunci / Keluar Aplikasi" class="btn-tactile p-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/80">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
           </button>
         </div>
       </div>
@@ -843,50 +885,50 @@
       </div>
     </div>
   </div>
-
-  <!-- MODAL KARTU QR ID CARD MURID -->
-  <div id="qr-card-modal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4">
+  <!-- MODAL KONFIGURASI BACKEND APPS SCRIPT (DILINDUNGI PIN ADMIN) -->
+  <div id="settings-modal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-[60] flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div>
-          <h3 class="font-extrabold text-sm text-slate-900">Pratinjau Kartu Jajan (Ukuran CR80)</h3>
-          <p class="text-[11px] text-slate-500">Standar ukuran kartu ATM/ID Card (85.6 × 54 mm)</p>
+          <h3 class="font-extrabold text-base text-slate-900">Konfigurasi Backend Apps Script</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">Dilindungi PIN Admin untuk menjaga keamanan endpoint API.</p>
         </div>
-        <button type="button" onclick="Bendahara.closeQrModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold text-slate-600 hover:text-slate-900">Tutup ✕</button>
+        <button type="button" onclick="App.closeSettingsModal()" class="px-2 py-1 rounded-lg bg-slate-100 text-xs font-bold text-slate-600">✕</button>
       </div>
-      <div id="single-card-preview" class="flex justify-center py-2 overflow-x-auto"></div>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button type="button" onclick="Bendahara.printSingleCard()" class="btn-tactile bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-xs shadow-xs">
-          Cetak Kartu Ini
-        </button>
-        <button type="button" onclick="Bendahara.closeQrModal()" class="btn-tactile bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl text-xs">
-          Selesai
-        </button>
-      </div>
-    </div>
-  </div>
 
-  <!-- MODAL KONFIGURASI BACKEND APPS SCRIPT -->
-  <div id="settings-modal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
-      <div>
-        <h3 class="font-extrabold text-base text-slate-900">Konfigurasi Backend Apps Script</h3>
-        <p class="text-xs text-slate-500 mt-1">Tempelkan URL Web App dari Google Apps Script Anda untuk menyinkronkan database.</p>
+      <!-- STEP 1: KUNCI PIN ADMIN UNTUK MEMBUKA MENU GERIGI -->
+      <div id="settings-pin-gate" class="space-y-3">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+          Masukkan <strong>PIN Admin</strong> terlebih dahulu untuk melihat atau mengubah link Web App Apps Script.
+        </div>
+        <input type="password" inputmode="numeric" maxlength="8" id="settings-admin-pin-input" onkeyup="if(event.key==='Enter') App.unlockSettingsModal()" placeholder="Masukkan PIN Admin" class="w-full text-center tracking-widest font-extrabold text-base border border-slate-300 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 outline-none" />
+        <div class="flex gap-2">
+          <button type="button" onclick="App.closeSettingsModal()" class="btn-tactile flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs">
+            Batal
+          </button>
+          <button type="button" onclick="App.unlockSettingsModal()" class="btn-tactile flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-xs">
+            Buka Pengaturan
+          </button>
+        </div>
       </div>
-      <div class="space-y-2">
-        <label class="text-xs font-bold text-slate-600">Web App URL (Berakhiran /exec)</label>
-        <input type="url" id="api-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5 font-mono" />
-      </div>
-      <div class="flex flex-wrap gap-2 pt-1">
-        <button type="button" onclick="App.copyShareableUrl()" class="btn-tactile flex-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold py-2.5 px-3 rounded-xl text-xs">
-          Salin Link Siap Pakai
-        </button>
-        <button type="button" onclick="App.closeSettingsModal()" class="btn-tactile bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 px-4 rounded-xl text-xs">
-          Batal
-        </button>
-        <button type="button" onclick="App.saveApiUrl()" class="btn-tactile flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs shadow-sm">
-          Simpan & Hubungkan
-        </button>
+
+      <!-- STEP 2: FORM URL APPS SCRIPT (TERBUKA SETELAH VERIFIKASI PIN ADMIN) -->
+      <div id="settings-form-body" class="hidden space-y-4">
+        <div class="space-y-2">
+          <label class="text-xs font-bold text-slate-600">Web App URL (Berakhiran /exec)</label>
+          <input type="url" id="api-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5 font-mono" />
+        </div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" onclick="App.copyShareableUrl()" class="btn-tactile flex-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold py-2.5 px-3 rounded-xl text-xs">
+            Salin Link Siap Pakai
+          </button>
+          <button type="button" onclick="App.closeSettingsModal()" class="btn-tactile bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 px-4 rounded-xl text-xs">
+            Batal
+          </button>
+          <button type="button" onclick="App.saveApiUrl()" class="btn-tactile flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs shadow-sm">
+            Simpan & Hubungkan
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -962,6 +1004,8 @@
 
     const State = {
       apiUrl: "",
+      appAuthenticated: false,
+      appRole: "",
       activeTab: "kasir",
       namaKantin: "Kantin Arabi",
       users: [],
@@ -976,6 +1020,7 @@
       cart: [],
       adminUnlocked: false,
       adminPin: "",
+      settingsUnlocked: false,
       qrScanner: null,
       topupScanner: null,
       isScanning: false,
@@ -1162,14 +1207,103 @@
           return;
         }
 
+        // Tampilkan layar login petugas saat membuka aplikasi
+        this.showAppLoginGate();
         this.syncData(false);
         this.startLiveSync();
+      },
+
+      showAppLoginGate() {
+        State.appAuthenticated = false;
+        const gate = document.getElementById("app-login-gate");
+        const titleEl = document.getElementById("login-kantin-title");
+        if (titleEl) titleEl.textContent = State.namaKantin || "Kantin Arabi";
+        if (gate) gate.classList.remove("hidden");
+        const pinEl = document.getElementById("app-login-pin");
+        if (pinEl) {
+          pinEl.value = "";
+          setTimeout(() => pinEl.focus(), 100);
+        }
+      },
+
+      async submitAppLogin(preferredRole) {
+        const pin = (document.getElementById("app-login-pin")?.value || "").trim();
+        if (!pin) return UI.toast("Masukkan PIN Kasir atau PIN Admin!", "error");
+        if (!State.apiUrl) {
+          this.openSettingsModal();
+          return UI.toast("Atur URL Backend Apps Script terlebih dahulu!", "error");
+        }
+
+        UI.loading(true, "Memverifikasi akses...");
+        try {
+          let verifiedRole = "";
+          if (preferredRole === "ADMIN") {
+            await this.apiCall("VERIFY_ROLE_PIN", { role: "ADMIN", pin });
+            verifiedRole = "ADMIN";
+          } else if (preferredRole === "KASIR") {
+            try {
+              await this.apiCall("VERIFY_ROLE_PIN", { role: "KASIR", pin });
+              verifiedRole = "KASIR";
+            } catch (eKasir) {
+              // Izinkan PIN Admin juga bisa masuk ke Kasir
+              await this.apiCall("VERIFY_ROLE_PIN", { role: "ADMIN", pin });
+              verifiedRole = "ADMIN";
+            }
+          } else {
+            // Tekan Enter tanpa klik tombol spesifik: cek Admin dulu, lalu Kasir
+            try {
+              await this.apiCall("VERIFY_ROLE_PIN", { role: "ADMIN", pin });
+              verifiedRole = "ADMIN";
+            } catch (eAdmin) {
+              await this.apiCall("VERIFY_ROLE_PIN", { role: "KASIR", pin });
+              verifiedRole = "KASIR";
+            }
+          }
+
+          State.appAuthenticated = true;
+          State.appRole = verifiedRole;
+          document.getElementById("app-login-gate").classList.add("hidden");
+          document.getElementById("app-login-pin").value = "";
+
+          if (verifiedRole === "ADMIN") {
+            State.adminUnlocked = true;
+            State.adminPin = pin;
+            document.getElementById("bendahara-lock").classList.add("hidden");
+            document.getElementById("bendahara-content").classList.remove("hidden");
+            Bendahara.refreshAllViews();
+            this.switchTab(preferredRole === "KASIR" ? "kasir" : "bendahara");
+          } else {
+            this.switchTab("kasir");
+          }
+
+          UI.toast(`Selamat datang (${verifiedRole})!`, "success");
+        } catch (err) {
+          UI.toast(err.message || "PIN tidak valid!", "error");
+        } finally {
+          UI.loading(false);
+        }
+      },
+
+      enterWaliGuestMode() {
+        State.appAuthenticated = true;
+        State.appRole = "WALI";
+        document.getElementById("app-login-gate").classList.add("hidden");
+        this.switchTab("wali");
+      },
+
+      lockAppSession() {
+        Kasir.stopScanner();
+        Bendahara.lock();
+        State.appRole = "";
+        State.settingsUnlocked = false;
+        this.showAppLoginGate();
+        UI.toast("Sesi aplikasi dikunci", "info");
       },
 
       startLiveSync() {
         if (State.liveTimer) clearInterval(State.liveTimer);
         State.liveTimer = setInterval(() => {
-          const isTypingPin = ["kasir-pin-desktop", "kasir-pin-mobile", "admin-pin-input"].includes(document.activeElement?.id);
+          const isTypingPin = ["kasir-pin-desktop", "kasir-pin-mobile", "admin-pin-input", "app-login-pin", "settings-admin-pin-input"].includes(document.activeElement?.id);
           if (!document.hidden && !State.isScanning && !State.isSyncing && !isTypingPin && State.apiUrl) {
             this.syncData(false, true);
           }
@@ -1245,6 +1379,8 @@
         State.summary = data.summary || {};
 
         document.getElementById("header-kantin-name").textContent = State.namaKantin;
+        const loginTitleEl = document.getElementById("login-kantin-title");
+        if (loginTitleEl) loginTitleEl.textContent = State.namaKantin;
 
         if (State.selectedSantri) {
           const updated = State.users.find(u => u.ID_Santri === State.selectedSantri.ID_Santri);
@@ -1283,10 +1419,46 @@
 
       openSettingsModal() {
         document.getElementById("api-url-input").value = State.apiUrl || "";
+        const pinGate = document.getElementById("settings-pin-gate");
+        const formBody = document.getElementById("settings-form-body");
+        const pinInput = document.getElementById("settings-admin-pin-input");
+
+        // Jika API belum pernah diatur sama sekali (setup perdana) atau Admin sudah terverifikasi, langsung buka form
+        if (!State.apiUrl || State.adminUnlocked || State.settingsUnlocked) {
+          pinGate.classList.add("hidden");
+          formBody.classList.remove("hidden");
+        } else {
+          pinGate.classList.remove("hidden");
+          formBody.classList.add("hidden");
+          if (pinInput) {
+            pinInput.value = "";
+            setTimeout(() => pinInput.focus(), 100);
+          }
+        }
         document.getElementById("settings-modal").classList.remove("hidden");
       },
 
+      async unlockSettingsModal() {
+        const pin = (document.getElementById("settings-admin-pin-input")?.value || "").trim();
+        if (!pin) return UI.toast("Masukkan PIN Admin terlebih dahulu!", "error");
+
+        UI.loading(true, "Memverifikasi PIN Admin...");
+        try {
+          await this.apiCall("VERIFY_ROLE_PIN", { role: "ADMIN", pin });
+          State.settingsUnlocked = true;
+          document.getElementById("settings-admin-pin-input").value = "";
+          document.getElementById("settings-pin-gate").classList.add("hidden");
+          document.getElementById("settings-form-body").classList.remove("hidden");
+          UI.toast("Pengaturan Backend terbuka", "success");
+        } catch (err) {
+          UI.toast(err.message || "PIN Admin salah!", "error");
+        } finally {
+          UI.loading(false);
+        }
+      },
+
       closeSettingsModal() {
+        State.settingsUnlocked = false;
         document.getElementById("settings-modal").classList.add("hidden");
       },
 
@@ -1300,119 +1472,8 @@
         this.closeSettingsModal();
         this.syncData(true);
         this.startLiveSync();
-      },
-
-      copyShareableUrl() {
-        const val = document.getElementById("api-url-input").value.trim() || State.apiUrl;
-        if (!val) return UI.toast("Isi URL Web App terlebih dahulu!", "error");
-        const shareUrl = `${window.location.origin}${window.location.pathname}?api=${encodeURIComponent(val)}`;
-        UI.copyFallback(shareUrl);
-        UI.toast("Link siap pakai disalin! Kirim ke HP kasir agar langsung terhubung.", "success");
-      }
-    };
-
-    const Kasir = {
-      populateSantriSelect() {
-        const sel = document.getElementById("kasir-santri-select");
-        if (!sel) return;
-        const currentVal = sel.value;
-        sel.innerHTML = `<option value="">-- Pilih dari Daftar Murid (${State.users.length}) --</option>` +
-          State.users.map(u => `<option value="${u.ID_Santri}">${u.ID_Santri} - ${u.Nama} (${u.Kelas}) • ${Format.rp(u.Saldo)}</option>`).join("");
-        if (currentVal) sel.value = currentVal;
-      },
-
-      handleSearchInput(query) {
-        const dd = document.getElementById("kasir-search-dropdown");
-        const q = query.trim().toLowerCase();
-        if (!q) {
-          dd.classList.add("hidden");
-          return;
-        }
-        const matches = State.users.filter(u =>
-          u.ID_Santri.toLowerCase().includes(q) ||
-          u.Nama.toLowerCase().includes(q) ||
-          String(u.Kelas).toLowerCase().includes(q)
-        ).slice(0, 8);
-
-        if (matches.length === 0) {
-          dd.innerHTML = `<div class="p-3 text-xs text-slate-400">Murid tidak ditemukan</div>`;
-        } else {
-          dd.innerHTML = matches.map(u => `
-            <button type="button" onclick="Kasir.selectSantriById('${u.ID_Santri}')" class="w-full text-left px-3.5 py-2.5 hover:bg-emerald-50 flex items-center justify-between border-b border-slate-100 last:border-0">
-              <div>
-                <span class="font-bold text-xs text-slate-900">${u.Nama}</span>
-                <span class="text-[11px] text-slate-500 ml-1">(${u.ID_Santri} • ${u.Kelas})</span>
-              </div>
-              <span class="font-extrabold text-xs text-emerald-700">${Format.rp(u.Saldo)}</span>
-            </button>
-          `).join("");
-        }
-        dd.classList.remove("hidden");
-      },
-
-      selectSantriById(id) {
-        document.getElementById("kasir-search-dropdown").classList.add("hidden");
-        if (!id) return;
-        const user = State.users.find(u => u.ID_Santri.toUpperCase() === String(id).trim().toUpperCase());
-        if (!user) {
-          return UI.toast(`Kartu / ID "${id}" tidak terdaftar!`, "error");
-        }
-        State.selectedSantri = user;
-        document.getElementById("kasir-santri-input").value = `${user.ID_Santri} - ${user.Nama}`;
-        document.getElementById("kasir-santri-select").value = user.ID_Santri;
-        this.renderSelectedSantri();
-      },
-
-      renderSelectedSantri() {
-        const u = State.selectedSantri;
-        const card = document.getElementById("selected-santri-card");
-        const deskBanner = document.getElementById("checkout-santri-banner-desktop");
-        const deskName = document.getElementById("chk-santri-name-desktop");
-        const deskSaldo = document.getElementById("chk-santri-saldo-desktop");
-        const mobName = document.getElementById("chk-santri-name-mobile");
-        const mobSaldo = document.getElementById("chk-santri-saldo-mobile");
-
-        if (!u) {
-          card.classList.add("hidden");
-          if (deskBanner) deskBanner.className = "rounded-2xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 flex items-center justify-between gap-2";
-          if (deskName) {
-            deskName.className = "font-extrabold text-xs sm:text-sm text-amber-900 truncate";
-            deskName.textContent = "Belum ada murid dipilih";
-          }
-          if (deskSaldo) deskSaldo.textContent = "-";
-          if (mobName) mobName.textContent = "-";
-          if (mobSaldo) mobSaldo.textContent = "Rp 0";
-          return;
-        }
-        document.getElementById("sc-id").textContent = u.ID_Santri;
-        document.getElementById("sc-kelas").textContent = `Kelas ${u.Kelas}`;
-        document.getElementById("sc-nama").textContent = u.Nama;
-        document.getElementById("sc-saldo").textContent = Format.rp(u.Saldo);
-        document.getElementById("sc-limit").textContent = u.Limit_Harian > 0 ? `Limit Harian: ${Format.rp(u.Limit_Harian)}` : "Limit Harian: Tanpa Batas";
-        card.classList.remove("hidden");
-
-        if (deskBanner) deskBanner.className = "rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 flex items-center justify-between gap-2";
-        if (deskName) {
-          deskName.className = "font-extrabold text-xs sm:text-sm text-slate-900 truncate";
-          deskName.textContent = `${u.Nama} (${u.ID_Santri} • ${u.Kelas})`;
-        }
-        if (deskSaldo) deskSaldo.textContent = Format.rp(u.Saldo);
-        if (mobName) mobName.textContent = `${u.Nama} (${u.ID_Santri} • ${u.Kelas})`;
-        if (mobSaldo) mobSaldo.textContent = Format.rp(u.Saldo);
-      },
-
-      clearSantri() {
-        State.selectedSantri = null;
-        document.getElementById("kasir-santri-input").value = "";
-        document.getElementById("kasir-santri-select").value = "";
-        this.renderSelectedSantri();
-      },
-
-      async toggleScanner() {
-        if (State.isScanning) {
-          await this.stopScanner();
-        } else {
-          await this.startScanner();
+        if (!State.appAuthenticated) {
+          this.showAppLoginGate();
         }
       },
 
