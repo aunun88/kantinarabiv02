@@ -564,7 +564,34 @@
 
         <!-- SUB-TAB 4: RIWAYAT MUTASI -->
         <div id="subtab-mutasi" class="hidden bg-white rounded-2xl border border-slate-200/80 p-5 space-y-4 shadow-xs">
-          <h3 class="font-extrabold text-base text-slate-900">25 Transaksi Terbaru (Jajan & Top-Up)</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="mutasi-title" class="font-extrabold text-base text-slate-900">Data Aktif (50 Transaksi Terbaru)</h3>
+              <p id="mutasi-subtitle" class="text-[11px] text-slate-500 mt-0.5">Menampilkan transaksi aktif terbaru agar sinkronisasi tetap cepat.</p>
+            </div>
+            <button type="button" onclick="Bendahara.exportMutasiCsv()" class="btn-tactile px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs">
+              Export CSV
+            </button>
+          </div>
+
+          <!-- Filter Rentang Tanggal Arsip -->
+          <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 flex flex-wrap items-end gap-2.5">
+            <div>
+              <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Dari Tanggal</label>
+              <input type="date" id="mutasi-start-date" class="text-xs font-bold border border-slate-300 rounded-xl px-3 py-2 bg-white text-slate-800 outline-none" />
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Sampai Tanggal</label>
+              <input type="date" id="mutasi-end-date" class="text-xs font-bold border border-slate-300 rounded-xl px-3 py-2 bg-white text-slate-800 outline-none" />
+            </div>
+            <button type="button" onclick="Bendahara.searchArchiveMutasi()" class="btn-tactile px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs">
+              Cari Arsip
+            </button>
+            <button type="button" onclick="Bendahara.resetActiveMutasi()" class="btn-tactile px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-xs">
+              Data Aktif (50 Terbaru)
+            </button>
+          </div>
+
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
               <thead>
@@ -940,6 +967,9 @@
       users: [],
       products: [],
       recentTrx: [],
+      totalTrxCount: 0,
+      archiveTrx: null,
+      archiveLabel: "",
       recentSettlements: [],
       summary: {},
       selectedSantri: null,
@@ -1210,6 +1240,7 @@
         });
         State.products = data.products || [];
         State.recentTrx = data.recentTrx || [];
+        State.totalTrxCount = Number(data.totalTrxCount || State.recentTrx.length);
         State.recentSettlements = data.recentSettlements || [];
         State.summary = data.summary || {};
 
@@ -2207,7 +2238,28 @@
       renderTransactionsTable() {
         const tbody = document.getElementById("trx-table-body");
         if (!tbody) return;
-        tbody.innerHTML = State.recentTrx.map(t => {
+        const isArchive = Array.isArray(State.archiveTrx);
+        const list = isArchive ? State.archiveTrx : State.recentTrx;
+
+        const titleEl = document.getElementById("mutasi-title");
+        const subEl = document.getElementById("mutasi-subtitle");
+        if (titleEl) {
+          titleEl.textContent = isArchive
+            ? `Arsip Transaksi (${State.archiveLabel})`
+            : `Data Aktif (${list.length} Transaksi Terbaru)`;
+        }
+        if (subEl) {
+          subEl.textContent = isArchive
+            ? `Ditemukan ${list.length} transaksi pada rentang tanggal terpilih.`
+            : `Total tersimpan di database: ${State.totalTrxCount} transaksi • Sinkronisasi ringan aktif.`;
+        }
+
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Tidak ada data transaksi pada tampilan ini</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = list.map(t => {
           const isCancelled = t.Tipe === "BATAL" || String(t.Detail_Item || "").includes("[DIBATALKAN]");
           const badgeClass = isCancelled
             ? "bg-rose-100 text-rose-700"
@@ -2233,6 +2285,69 @@
         }).join("");
       },
 
+      async searchArchiveMutasi() {
+        const startDate = document.getElementById("mutasi-start-date")?.value || "";
+        const endDate = document.getElementById("mutasi-end-date")?.value || "";
+        if (!startDate && !endDate) {
+          return UI.toast("Pilih tanggal awal atau tanggal akhir terlebih dahulu!", "error");
+        }
+        UI.loading(true, "Memuat arsip transaksi...");
+        try {
+          const res = await App.apiCall("GET_MUTASI_BY_DATE", { startDate, endDate });
+          State.archiveTrx = res.transactions || [];
+          State.archiveLabel = `${startDate || "Awal"} s/d ${endDate || "Sekarang"}`;
+          this.renderTransactionsTable();
+          UI.toast(`Ditemukan ${State.archiveTrx.length} transaksi arsip`, "success");
+        } catch (err) {
+          UI.toast(err.message, "error");
+        } finally {
+          UI.loading(false);
+        }
+      },
+
+      resetActiveMutasi() {
+        State.archiveTrx = null;
+        State.archiveLabel = "";
+        const sEl = document.getElementById("mutasi-start-date");
+        const eEl = document.getElementById("mutasi-end-date");
+        if (sEl) sEl.value = "";
+        if (eEl) eEl.value = "";
+        this.renderTransactionsTable();
+        UI.toast("Kembali ke tampilan 50 transaksi aktif terbaru", "info");
+      },
+
+      exportMutasiCsv() {
+        const isArchive = Array.isArray(State.archiveTrx);
+        const list = isArchive ? State.archiveTrx : State.recentTrx;
+        if (!list || list.length === 0) {
+          return UI.toast("Tidak ada data transaksi untuk di-export!", "error");
+        }
+        const headers = ["ID_Trx", "Waktu", "ID_Santri", "Nama_Santri", "Tipe", "Nominal", "Detail_Item", "Petugas"];
+        const rows = list.map(t => [
+          t.ID_Trx,
+          Format.dateTime(t.Timestamp),
+          t.ID_Santri,
+          t.Nama_Santri,
+          t.Tipe,
+          Number(t.Nominal) || 0,
+          t.Detail_Item,
+          t.Petugas
+        ].map(val => `"${String(val || "").replace(/"/g, '""')}"`).join(","));
+
+        const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const suffix = isArchive ? State.archiveLabel.replace(/[^a-zA-Z0-9_-]/g, "_") : "data_aktif";
+        a.href = url;
+        a.download = `mutasi_kantin_${suffix}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        UI.toast("File CSV mutasi berhasil diunduh!", "success");
+      },
+
       async confirmCancelTrx(idTrx) {
         const btn = document.getElementById(`cancel-trx-${idTrx}`);
         if (!btn) return;
@@ -2254,6 +2369,9 @@
         try {
           const res = await App.apiCall("CANCEL_TRANSACTION", { idTrx, petugas: "Admin" });
           UI.toast(`Transaksi ${idTrx} dibatalkan. Saldo ${res.nama} kini ${Format.rp(res.saldoBaru)}.`, "success");
+          if (Array.isArray(State.archiveTrx)) {
+            await this.searchArchiveMutasi();
+          }
           await App.syncData(false, true);
         } catch (err) {
           UI.toast(err.message, "error");
