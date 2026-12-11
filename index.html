@@ -841,23 +841,6 @@
     </div>
   </div>
 
-  <!-- MODAL KONFIGURASI BACKEND APPS SCRIPT (DILINDUNGI PIN ADMIN) -->
-  <div id="settings-modal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-[60] flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <div>
-          <h3 class="font-extrabold text-base text-slate-900">Konfigurasi Backend Apps Script</h3>
-          <p class="text-[11px] text-slate-500 mt-0.5">Dilindungi PIN Admin untuk menjaga keamanan endpoint API.</p>
-        </div>
-        <button type="button" onclick="App.closeSettingsModal()" class="px-2 py-1 rounded-lg bg-slate-100 text-xs font-bold text-slate-600">✕</button>
-      </div>
-
-      <!-- STEP 1: KUNCI PIN ADMIN UNTUK MEMBUKA MENU GERIGI -->
-      <div id="settings-pin-gate" class="space-y-3">
-        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
-          Masukkan <strong>PIN Admin</strong> terlebih dahulu untuk melihat atau mengubah link Web App Apps Script.
-        </div>
-        <input type="password" inputmode="numeric" maxlength="8" id="settings-admin-pin-input" onkeyup="if(event.key==='Enter') App.unlockSettingsModal()" placeholder="Masukkan PIN Admin" class="w-full text-center tracking-widest font-extrabold text-base border border-slate-300 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 outline-none" />
   <!-- MODAL KONFIGURASI BACKEND APPS SCRIPT -->
   <div id="settings-modal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-[60] flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
