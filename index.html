@@ -1939,6 +1939,8 @@
         UI.loading(true, "Memproses Top-Up...");
         try {
           const res = await App.apiCall("PROCESS_TOPUP", { idSantri, nominal, metode, petugas });
+          const topupSel = document.getElementById("topup-santri-select");
+          if (topupSel) topupSel.value = "";
           document.getElementById("topup-nominal").value = "";
           UI.soundSuccess();
           Receipt.show({
