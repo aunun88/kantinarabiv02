@@ -1457,6 +1457,588 @@
         this.startLiveSync();
       },
 
+      openSettingsModal() {
+        const modal = document.getElementById("settings-modal");
+        const pinGate = document.getElementById("settings-pin-gate");
+        const formBody = document.getElementById("settings-form-body");
+        const inputEl = document.getElementById("api-url-input");
+        if (inputEl) inputEl.value = State.apiUrl || "";
+
+        // Jika belum pernah mengatur URL API, langsung buka form instalasi awal
+        if (!State.apiUrl || State.settingsUnlocked || State.adminUnlocked) {
+          if (pinGate) pinGate.classList.add("hidden");
+          if (formBody) formBody.classList.remove("hidden");
+        } else {
+          if (pinGate) pinGate.classList.remove("hidden");
+          if (formBody) formBody.classList.add("hidden");
+          const pinInput = document.getElementById("settings-admin-pin-input");
+          if (pinInput) {
+            pinInput.value = "";
+            setTimeout(() => pinInput.focus(), 100);
+          }
+        }
+        if (modal) modal.classList.remove("hidden");
+      },
+
+      async unlockSettingsModal() {
+        const pin = (document.getElementById("settings-admin-pin-input")?.value || "").trim();
+        if (!pin) return UI.toast("Masukkan PIN Admin!", "error");
+        UI.loading(true, "Memverifikasi PIN Admin...");
+        try {
+          await this.apiCall("VERIFY_ROLE_PIN", { role: "ADMIN", pin });
+          State.settingsUnlocked = true;
+          document.getElementById("settings-pin-gate").classList.add("hidden");
+          document.getElementById("settings-form-body").classList.remove("hidden");
+          UI.toast("Akses pengaturan dibuka", "success");
+        } catch (err) {
+          UI.toast(err.message || "PIN Admin salah!", "error");
+        } finally {
+          UI.loading(false);
+        }
+      },
+
+      closeSettingsModal() {
+        const modal = document.getElementById("settings-modal");
+        if (modal) modal.classList.add("hidden");
+      },
+
+      copyShareableUrl() {
+        const urlVal = (document.getElementById("api-url-input")?.value || State.apiUrl || "").trim();
+        if (!urlVal) return UI.toast("URL API belum diisi!", "error");
+        const shareLink = `${window.location.origin}${window.location.pathname}?api=${encodeURIComponent(urlVal)}`;
+        UI.copyFallback(shareLink);
+        UI.toast("Link siap pakai berhasil disalin!", "success");
+      },
+
+      switchTab(tab) {
+        State.activeTab = tab;
+        ["kasir", "bendahara", "wali"].forEach(t => {
+          const view = document.getElementById(`view-${t}`);
+          if (view) view.classList.toggle("hidden", t !== tab);
+
+          const btnDesk = document.getElementById(`nav-${t}-desktop`);
+          if (btnDesk) {
+            btnDesk.className = t === tab
+              ? "btn-tactile flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white shadow-xs"
+              : "btn-tactile flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900";
+          }
+
+          const btnMob = document.getElementById(`nav-${t}-mobile`);
+          if (btnMob) {
+            btnMob.className = t === tab
+              ? "btn-tactile flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white shadow-xs"
+              : "btn-tactile flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-bold transition-all bg-slate-100 text-slate-600";
+          }
+        });
+
+        const mobileBar = document.getElementById("mobile-cart-bar");
+        if (mobileBar) {
+          mobileBar.classList.toggle("hidden", tab !== "kasir");
+        }
+
+        if (tab !== "kasir") Kasir.stopScanner();
+        if (tab !== "bendahara") Bendahara.stopTopupScanner();
+      },
+
+      async syncData(showToast = false, silent = false) {
+        if (!State.apiUrl || State.isSyncing) return;
+        State.isSyncing = true;
+        if (!silent) UI.setConnStatus("syncing", "Menyinkronkan data...");
+        try {
+          const data = await this.apiCall("GET_INIT_DATA");
+          this.applyInitData(data);
+          try {
+            localStorage.setItem("kantin_cache_data", JSON.stringify(data));
+          } catch (e) {}
+          const nowTime = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+          UI.setConnStatus("online", `Live • Sync ${nowTime}`);
+          if (showToast) UI.toast("Data berhasil disinkronkan!", "success");
+        } catch (err) {
+          UI.setConnStatus("offline", "Gagal Sync — Cek Koneksi");
+          if (showToast) UI.toast(err.message, "error");
+        } finally {
+          State.isSyncing = false;
+        }
+      },
+
+      applyInitData(data) {
+        if (!data) return;
+        if (data.namaKantin) {
+          State.namaKantin = data.namaKantin;
+          const hTitle = document.getElementById("header-kantin-name");
+          const lTitle = document.getElementById("login-kantin-title");
+          if (hTitle) hTitle.textContent = State.namaKantin;
+          if (lTitle) lTitle.textContent = State.namaKantin;
+        }
+
+        // Urutkan murid berdasarkan Kelas (natural sort) lalu Nama (A-Z)
+        const rawUsers = Array.isArray(data.users) ? data.users.slice() : [];
+        rawUsers.sort((a, b) => {
+          const cmpClass = String(a.Kelas || "").localeCompare(String(b.Kelas || ""), "id", { numeric: true, sensitivity: "base" });
+          if (cmpClass !== 0) return cmpClass;
+          return String(a.Nama || "").localeCompare(String(b.Nama || ""), "id", { sensitivity: "base" });
+        });
+
+        State.users = rawUsers;
+        State.products = Array.isArray(data.products) ? data.products : [];
+        State.recentTrx = Array.isArray(data.recentTrx) ? data.recentTrx : [];
+        State.totalTrxCount = Number(data.totalTrxCount) || State.recentTrx.length;
+        State.recentSettlements = Array.isArray(data.recentSettlements) ? data.recentSettlements : [];
+        State.summary = data.summary || {};
+
+        if (State.selectedSantri) {
+          const updated = State.users.find(u => u.ID_Santri === State.selectedSantri.ID_Santri);
+          State.selectedSantri = updated || null;
+        }
+
+        Kasir.populateSantriSelect();
+        Kasir.renderSelectedSantri();
+        Kasir.renderKatalog();
+        Kasir.renderCart();
+
+        if (State.adminUnlocked) {
+          Bendahara.refreshAllViews();
+        }
+      }
+    };
+
+    const Kasir = {
+      populateSantriSelect() {
+        const sel = document.getElementById("kasir-santri-select");
+        if (!sel) return;
+        const currentVal = State.selectedSantri ? State.selectedSantri.ID_Santri : sel.value;
+        sel.innerHTML = `<option value="">-- Pilih dari Daftar Murid (${State.users.length}) --</option>` +
+          State.users.map(u => `<option value="${u.ID_Santri}">[${u.Kelas || "-"}] ${u.Nama} (${u.ID_Santri}) — ${Format.rp(u.Saldo)}</option>`).join("");
+        if (currentVal) sel.value = currentVal;
+      },
+
+      handleSearchInput(query) {
+        const dropdown = document.getElementById("kasir-search-dropdown");
+        if (!dropdown) return;
+        const q = String(query || "").trim().toLowerCase();
+        if (!q) {
+          dropdown.classList.add("hidden");
+          return;
+        }
+        const exact = State.users.find(u => u.ID_Santri.toLowerCase() === q);
+        if (exact && q.length >= 3) {
+          this.selectSantriById(exact.ID_Santri);
+          dropdown.classList.add("hidden");
+          return;
+        }
+        const matches = State.users.filter(u =>
+          u.ID_Santri.toLowerCase().includes(q) ||
+          u.Nama.toLowerCase().includes(q) ||
+          String(u.Kelas || "").toLowerCase().includes(q)
+        ).slice(0, 12);
+
+        if (matches.length === 0) {
+          dropdown.innerHTML = `<div class="px-3 py-2.5 text-xs text-slate-400">Murid tidak ditemukan</div>`;
+        } else {
+          dropdown.innerHTML = matches.map(u => `
+            <button type="button" onclick="Kasir.selectSantriById('${u.ID_Santri}')" class="w-full text-left px-3 py-2 hover:bg-emerald-50 border-b border-slate-100 last:border-none flex items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-bold text-slate-800">${u.Nama} <span class="text-[10px] text-slate-400">(${u.ID_Santri})</span></p>
+                <p class="text-[10px] text-slate-500">Kelas ${u.Kelas || "-"}</p>
+              </div>
+              <span class="text-xs font-extrabold text-emerald-700">${Format.rp(u.Saldo)}</span>
+            </button>
+          `).join("");
+        }
+        dropdown.classList.remove("hidden");
+      },
+
+      selectSantriById(id) {
+        const dropdown = document.getElementById("kasir-search-dropdown");
+        if (dropdown) dropdown.classList.add("hidden");
+        if (!id) {
+          this.clearSantri();
+          return;
+        }
+        const found = State.users.find(u => u.ID_Santri.toUpperCase() === String(id).trim().toUpperCase());
+        if (!found) {
+          UI.toast(`ID murid "${id}" tidak ditemukan!`, "error");
+          return;
+        }
+        State.selectedSantri = found;
+        const sel = document.getElementById("kasir-santri-select");
+        const inp = document.getElementById("kasir-santri-input");
+        if (sel) sel.value = found.ID_Santri;
+        if (inp) inp.value = `${found.ID_Santri} - ${found.Nama}`;
+        this.renderSelectedSantri();
+      },
+
+      clearSantri() {
+        State.selectedSantri = null;
+        const sel = document.getElementById("kasir-santri-select");
+        const inp = document.getElementById("kasir-santri-input");
+        if (sel) sel.value = "";
+        if (inp) inp.value = "";
+        this.renderSelectedSantri();
+      },
+
+      renderSelectedSantri() {
+        const card = document.getElementById("selected-santri-card");
+        const s = State.selectedSantri;
+
+        // Perbarui banner identitas pembeli di panel desktop & mobile
+        const deskName = document.getElementById("chk-santri-name-desktop");
+        const deskSaldo = document.getElementById("chk-santri-saldo-desktop");
+        const deskBanner = document.getElementById("checkout-santri-banner-desktop");
+        const mobName = document.getElementById("chk-santri-name-mobile");
+        const mobSaldo = document.getElementById("chk-santri-saldo-mobile");
+
+        if (!s) {
+          if (card) card.classList.add("hidden");
+          if (deskName) deskName.textContent = "Belum ada murid dipilih";
+          if (deskSaldo) deskSaldo.textContent = "-";
+          if (deskBanner) deskBanner.className = "rounded-2xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 flex items-center justify-between gap-2";
+          if (mobName) mobName.textContent = "Belum ada murid dipilih";
+          if (mobSaldo) mobSaldo.textContent = "Rp 0";
+          return;
+        }
+
+        if (card) card.classList.remove("hidden");
+        document.getElementById("sc-id").textContent = s.ID_Santri;
+        document.getElementById("sc-kelas").textContent = `Kelas ${s.Kelas || "-"}`;
+        document.getElementById("sc-nama").textContent = s.Nama;
+        document.getElementById("sc-limit").textContent = s.Limit_Harian > 0 ? `Limit Harian: ${Format.rp(s.Limit_Harian)}` : "Limit Harian: Tanpa Batas";
+        document.getElementById("sc-saldo").textContent = Format.rp(s.Saldo);
+
+        if (deskName) deskName.textContent = `${s.Nama} (${s.ID_Santri} • ${s.Kelas || "-"})`;
+        if (deskSaldo) deskSaldo.textContent = Format.rp(s.Saldo);
+        if (deskBanner) deskBanner.className = "rounded-2xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 flex items-center justify-between gap-2";
+        if (mobName) mobName.textContent = `${s.Nama} (${s.ID_Santri} • ${s.Kelas || "-"})`;
+        if (mobSaldo) mobSaldo.textContent = Format.rp(s.Saldo);
+      },
+
+      async toggleScanner() {
+        if (State.qrScanner) {
+          await this.stopScanner();
+        } else {
+          const wrapper = document.getElementById("qr-reader-wrapper");
+          wrapper.classList.remove("hidden");
+          document.getElementById("scan-btn-label").textContent = "Tutup Scan";
+          State.isScanning = true;
+          try {
+            State.qrScanner = new Html5Qrcode("qr-reader");
+            await State.qrScanner.start(
+              { facingMode: "environment" },
+              { fps: 10, qrbox: { width: 220, height: 220 } },
+              (decoded) => {
+                Sound.playScanBeep();
+                this.selectSantriById(decoded.trim());
+                if (State.selectedSantri) {
+                  UI.toast(`Kartu ${State.selectedSantri.Nama} berhasil dipindai!`, "success");
+                }
+                this.stopScanner();
+              }
+            );
+          } catch (e) {
+            UI.toast("Gagal membuka kamera scanner QR", "error");
+            this.stopScanner();
+          }
+        }
+      },
+
+      async stopScanner() {
+        State.isScanning = false;
+        const wrapper = document.getElementById("qr-reader-wrapper");
+        if (wrapper) wrapper.classList.add("hidden");
+        const lbl = document.getElementById("scan-btn-label");
+        if (lbl) lbl.textContent = "Scan QR Kartu";
+        if (State.qrScanner) {
+          try {
+            await State.qrScanner.stop();
+            State.qrScanner.clear();
+          } catch (e) {}
+          State.qrScanner = null;
+        }
+      },
+
+      switchInputMode(mode) {
+        const isKatalog = mode === "katalog";
+        document.getElementById("kasir-mode-katalog").classList.toggle("hidden", !isKatalog);
+        document.getElementById("kasir-mode-manual").classList.toggle("hidden", isKatalog);
+        document.getElementById("mode-btn-katalog").className = isKatalog
+          ? "btn-tactile px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-2xs"
+          : "btn-tactile px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900";
+        document.getElementById("mode-btn-manual").className = !isKatalog
+          ? "btn-tactile px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-2xs"
+          : "btn-tactile px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900";
+      },
+
+      renderKatalog() {
+        const grid = document.getElementById("katalog-grid");
+        if (!grid) return;
+        const q = (document.getElementById("katalog-search")?.value || "").toLowerCase();
+        const filtered = State.products.filter(p =>
+          p.Nama_Item.toLowerCase().includes(q) || String(p.Kategori || "").toLowerCase().includes(q)
+        );
+        if (filtered.length === 0) {
+          grid.innerHTML = `<div class="col-span-full text-center text-xs text-slate-400 py-8">Belum ada menu tersedia</div>`;
+          return;
+        }
+        grid.innerHTML = filtered.map(p => {
+          const habis = Number(p.Stok) <= 0;
+          return `
+            <button type="button" ${habis ? "disabled" : ""} onclick="Kasir.addProductToCart('${p.ID_Produk}')" class="btn-tactile text-left p-3 rounded-2xl border ${habis ? "border-slate-200 bg-slate-100 opacity-55 cursor-not-allowed" : "border-slate-200 hover:border-emerald-400 bg-white hover:bg-emerald-50/40"} shadow-2xs flex flex-col justify-between gap-1.5">
+              <div>
+                <span class="text-[10px] font-bold uppercase text-slate-400">${p.Kategori || "Menu"}</span>
+                <p class="font-bold text-xs text-slate-900 leading-snug line-clamp-2 mt-0.5">${p.Nama_Item}</p>
+              </div>
+              <div class="flex items-center justify-between pt-1">
+                <span class="font-extrabold text-xs text-emerald-700">${Format.rp(p.Harga)}</span>
+                <span class="text-[10px] font-bold ${habis ? "text-rose-600" : "text-slate-400"}">${habis ? "Habis" : `Stok ${p.Stok}`}</span>
+              </div>
+            </button>
+          `;
+        }).join("");
+      },
+
+      addProductToCart(idProduk) {
+        const prod = State.products.find(p => p.ID_Produk === idProduk);
+        if (!prod) return;
+        const existing = State.cart.find(c => c.id === prod.ID_Produk && !c.isManual);
+        if (existing) {
+          if (existing.qty + 1 > Number(prod.Stok)) {
+            return UI.toast(`Stok ${prod.Nama_Item} hanya tersisa ${prod.Stok}`, "error");
+          }
+          existing.qty += 1;
+        } else {
+          State.cart.push({
+            id: prod.ID_Produk,
+            name: prod.Nama_Item,
+            price: Number(prod.Harga) || 0,
+            qty: 1,
+            isManual: false
+          });
+        }
+        this.renderCart();
+      },
+
+      addQuickNominal(amount) {
+        const inp = document.getElementById("manual-nominal-input");
+        if (!inp) return;
+        const cur = Number(inp.value) || 0;
+        inp.value = cur + Number(amount);
+      },
+
+      resetManualNominal() {
+        const inp = document.getElementById("manual-nominal-input");
+        const note = document.getElementById("manual-note-input");
+        if (inp) inp.value = "";
+        if (note) note.value = "";
+      },
+
+      addManualToCart() {
+        const inp = document.getElementById("manual-nominal-input");
+        const note = document.getElementById("manual-note-input");
+        const amount = Number(inp?.value) || 0;
+        if (amount <= 0) return UI.toast("Masukkan nominal belanja terlebih dahulu!", "error");
+        const label = (note?.value || "").trim() || "Jajan Nominal Bebas";
+        State.cart.push({
+          id: "MAN-" + Date.now(),
+          name: label,
+          price: amount,
+          qty: 1,
+          isManual: true
+        });
+        this.resetManualNominal();
+        this.renderCart();
+        UI.toast(`${label} (${Format.rp(amount)}) masuk ke keranjang`, "success");
+      },
+
+      updateCartQty(idx, delta) {
+        const item = State.cart[idx];
+        if (!item) return;
+        const nextQty = item.qty + delta;
+        if (nextQty <= 0) {
+          State.cart.splice(idx, 1);
+        } else {
+          if (!item.isManual) {
+            const prod = State.products.find(p => p.ID_Produk === item.id);
+            if (prod && nextQty > Number(prod.Stok)) {
+              return UI.toast(`Maksimal stok tersedia: ${prod.Stok}`, "error");
+            }
+          }
+          item.qty = nextQty;
+        }
+        this.renderCart();
+      },
+
+      clearCart() {
+        State.cart = [];
+        this.renderCart();
+      },
+
+      renderCart() {
+        const total = State.cart.reduce((sum, c) => sum + c.price * c.qty, 0);
+        const totalQty = State.cart.reduce((sum, c) => sum + c.qty, 0);
+
+        const deskTotal = document.getElementById("kasir-total-desktop");
+        const mobTotal = document.getElementById("kasir-total-mobile");
+        const barTotal = document.getElementById("mobile-total-display");
+        const barCount = document.getElementById("mobile-cart-count");
+        if (deskTotal) deskTotal.textContent = Format.rp(total);
+        if (mobTotal) mobTotal.textContent = Format.rp(total);
+        if (barTotal) barTotal.textContent = Format.rp(total);
+        if (barCount) barCount.textContent = totalQty;
+
+        const html = State.cart.length === 0
+          ? `<div class="text-center text-xs text-slate-400 py-6 border border-dashed border-slate-200 rounded-xl">Keranjang belanja masih kosong</div>`
+          : State.cart.map((c, i) => `
+              <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-2">
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-slate-800 truncate">${c.name}</p>
+                  <p class="text-[11px] text-emerald-700 font-semibold">${Format.rp(c.price)} × ${c.qty}</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="Kasir.updateCartQty(${i}, -1)" class="w-6 h-6 rounded-lg bg-white border border-slate-300 font-bold text-xs text-slate-700">-</button>
+                  <span class="text-xs font-extrabold w-5 text-center">${c.qty}</span>
+                  <button type="button" onclick="Kasir.updateCartQty(${i}, 1)" class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-bold text-xs">+</button>
+                </div>
+              </div>
+            `).join("");
+
+        const deskBox = document.getElementById("cart-items-box-desktop");
+        const mobBox = document.getElementById("cart-items-box-mobile");
+        if (deskBox) deskBox.innerHTML = html;
+        if (mobBox) mobBox.innerHTML = html;
+      },
+
+      openMobileCheckout() {
+        if (State.cart.length === 0) return UI.toast("Keranjang masih kosong!", "error");
+        this.renderSelectedSantri();
+        document.getElementById("mobile-checkout-modal").classList.remove("hidden");
+      },
+
+      closeMobileCheckout() {
+        document.getElementById("mobile-checkout-modal").classList.add("hidden");
+      },
+
+      async submitCheckout(source) {
+        if (!State.selectedSantri) {
+          return UI.toast("Pilih atau scan kartu murid terlebih dahulu!", "error");
+        }
+        if (State.cart.length === 0) {
+          return UI.toast("Keranjang belanja masih kosong!", "error");
+        }
+
+        const pinInput = document.getElementById(source === "mobile" ? "kasir-pin-mobile" : "kasir-pin-desktop");
+        const petugasInput = document.getElementById(source === "mobile" ? "kasir-petugas-mobile" : "kasir-petugas-desktop");
+        const pin = (pinInput?.value || "").trim();
+        const petugas = (petugasInput?.value || "").trim() || "Kasir";
+
+        if (!pin) {
+          if (pinInput) pinInput.focus();
+          return UI.toast("Masukkan PIN kartu murid!", "error");
+        }
+
+        const total = State.cart.reduce((sum, c) => sum + c.price * c.qty, 0);
+        const detailText = State.cart.map(c => c.isManual ? `${c.name} (${Format.rp(c.price)})` : `${c.name} (${c.qty}x)`).join(", ");
+        const productItems = State.cart.filter(c => !c.isManual).map(c => ({ id: c.id, qty: c.qty }));
+
+        UI.loading(true, "Memproses transaksi...");
+        try {
+          const res = await App.apiCall("PROCESS_JAJAN", {
+            idSantri: State.selectedSantri.ID_Santri,
+            pin,
+            nominal: total,
+            items: productItems,
+            detailText,
+            petugas
+          });
+
+          Sound.playSuccessChime();
+          if (pinInput) pinInput.value = "";
+          this.clearCart();
+          this.closeMobileCheckout();
+
+          Receipt.show({
+            type: "JAJAN",
+            idTrx: res.idTrx,
+            timestamp: res.timestamp,
+            idSantri: res.idSantri,
+            nama: res.nama,
+            petugas: res.petugas,
+            detailItem: res.detailItem,
+            nominal: res.nominal,
+            saldoAkhir: res.sisaSaldo
+          });
+
+          await App.syncData(false, true);
+        } catch (err) {
+          UI.toast(err.message, "error");
+        } finally {
+          UI.loading(false);
+        }
+      }
+    };
+
+    const Bendahara = {
+      async unlock() {
+        const pin = (document.getElementById("admin-pin-input")?.value || "").trim();
+        if (!pin) return UI.toast("Masukkan PIN Admin!", "error");
+        UI.loading(true, "Memverifikasi PIN Admin...");
+        try {
+          await App.apiCall("VERIFY_ROLE_PIN", { role: "ADMIN", pin });
+          State.adminUnlocked = true;
+          State.adminPin = pin;
+          document.getElementById("admin-pin-input").value = "";
+          document.getElementById("bendahara-lock").classList.add("hidden");
+          document.getElementById("bendahara-content").classList.remove("hidden");
+          this.refreshAllViews();
+          UI.toast("Dashboard Admin terbuka", "success");
+        } catch (err) {
+          UI.toast(err.message || "PIN Admin salah!", "error");
+        } finally {
+          UI.loading(false);
+        }
+      },
+
+      lock() {
+        State.adminUnlocked = false;
+        State.adminPin = "";
+        this.stopTopupScanner();
+        const lockEl = document.getElementById("bendahara-lock");
+        const contentEl = document.getElementById("bendahara-content");
+        if (lockEl) lockEl.classList.remove("hidden");
+        if (contentEl) contentEl.classList.add("hidden");
+      },
+
+      switchSubTab(sub) {
+        ["topup", "murid", "menu", "mutasi", "settle", "rekap"].forEach(s => {
+          const panel = document.getElementById(`subtab-${s}`);
+          const btn = document.getElementById(`subtab-btn-${s}`);
+          if (panel) panel.classList.toggle("hidden", s !== sub);
+          if (btn) {
+            btn.className = s === sub
+              ? "btn-tactile shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-xs"
+              : "btn-tactile shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200";
+          }
+        });
+        if (sub !== "topup") this.stopTopupScanner();
+        if (sub === "rekap") {
+          const dateInp = document.getElementById("rekap-date-input");
+          if (dateInp && !dateInp.value) {
+            this.setRekapToday();
+          } else {
+            this.loadDailyReport();
+          }
+        }
+      },
+
+      setRekapToday() {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, "0");
+        const dd = String(now.getDate()).padStart(2, "0");
+        const inp = document.getElementById("rekap-date-input");
+        if (inp) inp.value = `${yyyy}-${mm}-${dd}`;
+        this.loadDailyReport();
+      },
+
       async loadDailyReport() {
         const dateVal = document.getElementById("rekap-date-input")?.value || "";
         UI.loading(true, "Menghitung rekap harian...");
