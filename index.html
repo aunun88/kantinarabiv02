@@ -1008,7 +1008,8 @@
       liveTimer: null,
       kasirScanner: null,
       topupScanner: null,
-      previewUser: null
+      previewUser: null,
+      audioCtx: null
     };
 
     const UI = {
@@ -1073,24 +1074,79 @@
         }
         document.body.removeChild(ta);
       },
-      beep() {
+      getAudioCtx() {
         try {
-          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          if (!State.audioCtx) {
+            State.audioCtx = new AudioCtx();
+          }
+          if (State.audioCtx.state === "suspended") {
+            State.audioCtx.resume();
+          }
+          return State.audioCtx;
+        } catch (e) {
+          return null;
+        }
+      },
+      playToneSeq(notes) {
+        const ctx = this.getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        notes.forEach(n => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.value = 880;
-          gain.gain.value = 0.06;
+          osc.type = n.type || "sine";
+          osc.frequency.setValueAtTime(n.freq, now + (n.delay || 0));
+          gain.gain.setValueAtTime(0.001, now + (n.delay || 0));
+          gain.gain.exponentialRampToValueAtTime(n.vol || 0.14, now + (n.delay || 0) + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + (n.delay || 0) + (n.dur || 0.12));
           osc.connect(gain);
           gain.connect(ctx.destination);
-          osc.start();
-          setTimeout(() => { osc.stop(); ctx.close(); }, 110);
-        } catch (e) {}
+          osc.start(now + (n.delay || 0));
+          osc.stop(now + (n.delay || 0) + (n.dur || 0.12) + 0.01);
+        });
+      },
+      soundScan() {
+        this.playToneSeq([
+          { freq: 1200, dur: 0.09, delay: 0, type: "triangle", vol: 0.18 },
+          { freq: 1600, dur: 0.11, delay: 0.08, type: "triangle", vol: 0.18 }
+        ]);
+      },
+      soundAdd() {
+        this.playToneSeq([
+          { freq: 720, dur: 0.06, delay: 0, type: "sine", vol: 0.1 }
+        ]);
+      },
+      soundSuccess() {
+        this.playToneSeq([
+          { freq: 587.33, dur: 0.1, delay: 0, type: "sine", vol: 0.16 },
+          { freq: 783.99, dur: 0.1, delay: 0.09, type: "sine", vol: 0.16 },
+          { freq: 1046.5, dur: 0.22, delay: 0.18, type: "sine", vol: 0.18 }
+        ]);
+      },
+      soundError() {
+        this.playToneSeq([
+          { freq: 240, dur: 0.14, delay: 0, type: "sawtooth", vol: 0.12 },
+          { freq: 190, dur: 0.2, delay: 0.14, type: "sawtooth", vol: 0.12 }
+        ]);
+      },
+      beep() {
+        this.soundScan();
       }
     };
 
     const App = {
       init() {
+        // Buka kunci AudioContext pada sentuhan/klik pertama agar browser HP tidak memblokir suara
+        const unlockAudio = () => {
+          UI.getAudioCtx();
+          document.removeEventListener("pointerdown", unlockAudio);
+          document.removeEventListener("keydown", unlockAudio);
+        };
+        document.addEventListener("pointerdown", unlockAudio, { once: true });
+        document.addEventListener("keydown", unlockAudio, { once: true });
+
         const params = new URLSearchParams(window.location.search);
         const paramApi = params.get("api");
         if (paramApi && paramApi.startsWith("http")) {
@@ -1294,8 +1350,10 @@
           await this.apiCall("VERIFY_ROLE_PIN", { role: "ADMIN", pin });
           document.getElementById("settings-pin-gate")?.classList.add("hidden");
           document.getElementById("settings-form-body")?.classList.remove("hidden");
+          UI.soundSuccess();
           UI.toast("PIN Admin valid.", "success");
         } catch (err) {
+          UI.soundError();
           UI.toast(err.message || "PIN Admin salah!", "error");
         } finally {
           UI.loading(false);
@@ -1440,6 +1498,7 @@
       },
 
       async toggleScanner() {
+        UI.getAudioCtx();
         if (State.isScanning) {
           await this.stopScanner();
           return;
@@ -1460,7 +1519,7 @@
             (decodedText) => {
               const code = String(decodedText || "").trim();
               if (code) {
-                UI.beep();
+                UI.soundScan();
                 this.selectSantriById(code);
                 UI.toast(`Kartu terbaca: ${code}`, "success");
                 this.stopScanner();
@@ -1468,6 +1527,7 @@
             }
           );
         } catch (err) {
+          UI.soundError();
           UI.toast("Kamera tidak dapat diakses. Gunakan pilih/ketik manual.", "warning");
           this.stopScanner();
         }
@@ -1547,6 +1607,7 @@
         const existing = State.cart.find(c => c.id === prod.ID_Produk);
         if (existing) {
           if (existing.qty + 1 > Number(prod.Stok)) {
+            UI.soundError();
             UI.toast("Stok menu tidak mencukupi.", "warning");
             return;
           }
@@ -1560,6 +1621,7 @@
             isManual: false
           });
         }
+        UI.soundAdd();
         this.renderCart();
       },
 
@@ -1568,6 +1630,7 @@
         if (!inp) return;
         const curr = Number(inp.value) || 0;
         inp.value = curr + Number(val);
+        UI.soundAdd();
       },
 
       resetManualNominal() {
@@ -1581,6 +1644,7 @@
         const nom = Number(document.getElementById("manual-nominal-input")?.value) || 0;
         const note = (document.getElementById("manual-note-input")?.value || "").trim() || "Jajan Kantin";
         if (nom <= 0) {
+          UI.soundError();
           UI.toast("Masukkan nominal belanja terlebih dahulu.", "warning");
           return;
         }
@@ -1591,6 +1655,7 @@
           qty: 1,
           isManual: true
         });
+        UI.soundAdd();
         this.resetManualNominal();
         this.renderCart();
         UI.toast("Nominal ditambahkan ke keranjang.", "success");
@@ -1661,11 +1726,14 @@
       },
 
       async submitCheckout(source) {
+        UI.getAudioCtx();
         if (!State.selectedSantri) {
+          UI.soundError();
           UI.toast("Pilih atau scan kartu murid terlebih dahulu.", "warning");
           return;
         }
         if (State.cart.length === 0) {
+          UI.soundError();
           UI.toast("Keranjang belanja masih kosong.", "warning");
           return;
         }
@@ -1676,6 +1744,7 @@
         const petugas = (petugasEl?.value || "").trim() || "Kasir";
 
         if (!pin) {
+          UI.soundError();
           UI.toast("Masukkan PIN kartu murid.", "warning");
           return;
         }
@@ -1699,6 +1768,7 @@
           this.closeMobileCheckout();
           this.clearCart();
           this.clearSantri();
+          UI.soundSuccess();
 
           Receipt.show({
             type: "STRUK PEMBAYARAN JAJAN",
@@ -1713,6 +1783,7 @@
 
           App.syncData(false, true);
         } catch (err) {
+          UI.soundError();
           UI.toast(err.message || "Pembayaran gagal.", "error");
         } finally {
           UI.loading(false);
@@ -1722,8 +1793,10 @@
 
     const Bendahara = {
       async unlock() {
+        UI.getAudioCtx();
         const pin = (document.getElementById("admin-pin-input")?.value || "").trim();
         if (!pin) {
+          UI.soundError();
           UI.toast("Masukkan PIN Admin terlebih dahulu.", "warning");
           return;
         }
@@ -1735,8 +1808,10 @@
           document.getElementById("bendahara-lock")?.classList.add("hidden");
           document.getElementById("bendahara-content")?.classList.remove("hidden");
           this.renderAll();
+          UI.soundSuccess();
           UI.toast("Akses Admin terbuka.", "success");
         } catch (err) {
+          UI.soundError();
           UI.toast(err.message || "PIN Admin salah!", "error");
         } finally {
           UI.loading(false);
@@ -1798,6 +1873,7 @@
       },
 
       async toggleTopupScanner() {
+        UI.getAudioCtx();
         if (State.topupScanner) {
           await this.stopTopupScanner();
           return;
@@ -1816,7 +1892,7 @@
               const code = String(text || "").trim().toUpperCase();
               const found = State.users.find(u => String(u.ID_Santri).toUpperCase() === code);
               if (found) {
-                UI.beep();
+                UI.soundScan();
                 document.getElementById("topup-santri-select").value = found.ID_Santri;
                 UI.toast(`Murid dipilih: ${found.Nama}`, "success");
                 this.stopTopupScanner();
@@ -1824,6 +1900,7 @@
             }
           );
         } catch (err) {
+          UI.soundError();
           UI.toast("Kamera tidak dapat diakses.", "warning");
           this.stopTopupScanner();
         }
@@ -1844,18 +1921,26 @@
       },
 
       async submitTopup() {
+        UI.getAudioCtx();
         const idSantri = document.getElementById("topup-santri-select")?.value || "";
         const nominal = Number(document.getElementById("topup-nominal")?.value) || 0;
         const metode = document.getElementById("topup-metode")?.value || "Tunai";
         const petugas = (document.getElementById("topup-petugas")?.value || "").trim() || "Bendahara";
 
-        if (!idSantri) return UI.toast("Pilih murid terlebih dahulu.", "warning");
-        if (nominal <= 0) return UI.toast("Masukkan nominal Top-Up yang valid.", "warning");
+        if (!idSantri) {
+          UI.soundError();
+          return UI.toast("Pilih murid terlebih dahulu.", "warning");
+        }
+        if (nominal <= 0) {
+          UI.soundError();
+          return UI.toast("Masukkan nominal Top-Up yang valid.", "warning");
+        }
 
         UI.loading(true, "Memproses Top-Up...");
         try {
           const res = await App.apiCall("PROCESS_TOPUP", { idSantri, nominal, metode, petugas });
           document.getElementById("topup-nominal").value = "";
+          UI.soundSuccess();
           Receipt.show({
             type: "BUKTI TOP-UP SALDO",
             id: res.idTrx,
@@ -1868,6 +1953,7 @@
           });
           App.syncData(false, true);
         } catch (err) {
+          UI.soundError();
           UI.toast(err.message || "Top-Up gagal.", "error");
         } finally {
           UI.loading(false);
@@ -2208,9 +2294,11 @@
         UI.loading(true, "Membatalkan transaksi...");
         try {
           await App.apiCall("CANCEL_TRANSACTION", { idTrx, petugas: "Admin" });
+          UI.soundSuccess();
           UI.toast("Transaksi dibatalkan & saldo dikembalikan.", "success");
           App.syncData(false, true);
         } catch (err) {
+          UI.soundError();
           UI.toast(err.message, "error");
         } finally {
           UI.loading(false);
@@ -2281,6 +2369,7 @@
       },
 
       async submitSettlement() {
+        UI.getAudioCtx();
         const payload = {
           nominal: Number(document.getElementById("stl-nominal")?.value) || 0,
           penerima: (document.getElementById("stl-penerima")?.value || "").trim(),
@@ -2290,6 +2379,7 @@
           pinAdmin: (document.getElementById("stl-pin-admin")?.value || "").trim()
         };
         if (payload.nominal <= 0 || !payload.penerima || !payload.pinAdmin) {
+          UI.soundError();
           return UI.toast("Lengkapi nominal, penerima, dan PIN Admin.", "warning");
         }
         UI.loading(true, "Mencatat pencairan dana...");
@@ -2298,9 +2388,11 @@
           document.getElementById("stl-nominal").value = "";
           document.getElementById("stl-catatan").value = "";
           document.getElementById("stl-pin-admin").value = "";
+          UI.soundSuccess();
           UI.toast("Pencairan dana berhasil dicatat.", "success");
           App.syncData(false, true);
         } catch (err) {
+          UI.soundError();
           UI.toast(err.message, "error");
         } finally {
           UI.loading(false);
@@ -2376,15 +2468,18 @@
 
     const Wali = {
       async checkSaldo() {
+        UI.getAudioCtx();
         const idSantri = (document.getElementById("wali-id")?.value || "").trim().toUpperCase();
         const pin = (document.getElementById("wali-pin")?.value || "").trim();
         if (!idSantri || !pin) {
+          UI.soundError();
           return UI.toast("Masukkan ID Santri dan PIN.", "warning");
         }
         UI.loading(true, "Memeriksa saldo...");
         try {
           const data = await App.apiCall("PORTAL_WALI", { idSantri, pin });
           const s = data.santri;
+          UI.soundSuccess();
           document.getElementById("wali-result-box")?.classList.remove("hidden");
           document.getElementById("wali-res-id").textContent = s.ID_Santri;
           document.getElementById("wali-res-kelas").textContent = `Kelas ${s.Kelas || "-"}`;
@@ -2410,6 +2505,7 @@
                 `).join("");
           }
         } catch (err) {
+          UI.soundError();
           UI.toast(err.message, "error");
         } finally {
           UI.loading(false);
