@@ -78,13 +78,12 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-container" class="fixed top-4 right-4 z-[70] flex flex-col gap-2 max-w-xs w-full pointer-events-none no-print"></div>
 
-  <!-- WRAPPER UTAMA APLIKASI (LANGSUNG TERBUKA TANPA LOGIN AWAL) -->
+  <!-- WRAPPER UTAMA APLIKASI -->
   <div id="app-main-shell">
 
   <!-- HEADER UTAMA -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-2xs no-print">
     <div class="max-w-6xl mx-auto px-3 sm:px-6">
-      <!-- Baris Atas: Brand, Status Live, & Tombol Aksi -->
       <div class="h-14 sm:h-16 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
           <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center font-extrabold text-base shadow-sm shrink-0">
@@ -99,7 +98,7 @@
           </div>
         </div>
 
-        <!-- Navigasi Desktop (Tampil sejajar rapi di layar md ke atas) -->
+        <!-- Navigasi Desktop -->
         <nav class="hidden md:flex items-center gap-1.5 bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/80">
           <button type="button" onclick="App.switchTab('kasir')" id="nav-kasir-desktop" class="btn-tactile flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white shadow-xs">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
@@ -127,7 +126,7 @@
         </div>
       </div>
 
-      <!-- Baris Bawah Khusus Mobile: 3 Kolom Penuh Proporsional -->
+      <!-- Navigasi Mobile -->
       <nav class="grid md:hidden grid-cols-3 gap-1.5 pb-2.5">
         <button type="button" onclick="App.switchTab('kasir')" id="nav-kasir-mobile" class="btn-tactile flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white shadow-xs">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
@@ -154,7 +153,7 @@
     <section id="view-kasir" class="space-y-5">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-        <!-- KOLOM KIRI: LANGKAH 1 (PILIH MURID) & LANGKAH 2 (MENU / NOMINAL) -->
+        <!-- KOLOM KIRI: LANGKAH 1 & LANGKAH 2 -->
         <div class="lg:col-span-7 space-y-5">
 
           <!-- LANGKAH 1: IDENTITAS & KARTU MURID -->
@@ -247,7 +246,6 @@
                 </div>
               </div>
 
-              <!-- Tombol Tambah Cepat (Menambah ke Kolom Input, Tidak Langsung ke Keranjang) -->
               <div class="grid grid-cols-4 gap-2">
                 <button type="button" onclick="Kasir.addQuickNominal(1000)" class="btn-tactile bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold py-2 rounded-xl text-xs shadow-2xs">+1.000</button>
                 <button type="button" onclick="Kasir.addQuickNominal(2000)" class="btn-tactile bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold py-2 rounded-xl text-xs shadow-2xs">+2.000</button>
@@ -506,10 +504,9 @@
           </div>
         </div>
 
-        <!-- SUB-TAB 3: KELOLA MENU KANTIN (TERPISAH DARI DATA MURID) -->
+        <!-- SUB-TAB 3: KELOLA MENU KANTIN -->
         <div id="subtab-menu" class="hidden space-y-5">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <!-- Form Tambah / Edit Menu -->
             <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 p-5 space-y-3 shadow-xs h-fit">
               <div class="flex items-center justify-between">
                 <h3 id="prod-form-title" class="font-extrabold text-sm text-slate-900">Tambah / Edit Menu</h3>
@@ -538,7 +535,6 @@
               </button>
             </div>
 
-            <!-- Daftar Menu Kantin + Edit & Hapus -->
             <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 p-5 space-y-4 shadow-xs">
               <div class="flex items-center justify-between">
                 <div>
@@ -577,7 +573,6 @@
             </button>
           </div>
 
-          <!-- Filter Rentang Tanggal Arsip -->
           <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 flex flex-wrap items-end gap-2.5">
             <div>
               <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Dari Tanggal</label>
@@ -654,7 +649,7 @@
           </div>
         </div>
 
-        <!-- SUB-TAB 6: REKAP HARIAN / TUTUP BUKU (KHUSUS ADMIN & BENDAHARA) -->
+        <!-- SUB-TAB 6: REKAP HARIAN -->
         <div id="subtab-rekap" class="hidden space-y-5">
           <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -672,7 +667,6 @@
             </div>
           </div>
 
-          <!-- Ringkasan Angka Harian -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
               <span class="text-[11px] font-bold text-slate-400 uppercase">Omzet Jajan</span>
@@ -696,7 +690,6 @@
             </div>
           </div>
 
-          <!-- Tabel Item Terlaris & Rincian Transaksi Tanggal Terpilih -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 space-y-3 shadow-xs h-fit">
               <h4 class="font-extrabold text-sm text-slate-900">Rekap Item / Menu Terjual</h4>
@@ -822,7 +815,6 @@
         <button type="button" onclick="Kasir.closeMobileCheckout()" class="p-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold">Tutup ✕</button>
       </div>
 
-      <!-- INFO MURID PEMBAYAR (MOBILE) -->
       <div id="checkout-santri-banner-mobile" class="rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 flex items-center justify-between gap-2">
         <div class="min-w-0">
           <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">Pembayaran Atas Nama</span>
@@ -848,6 +840,7 @@
       </div>
     </div>
   </div>
+
   <!-- MODAL KONFIGURASI BACKEND APPS SCRIPT (DILINDUNGI PIN ADMIN) -->
   <div id="settings-modal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-[60] flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
@@ -875,7 +868,7 @@
         </div>
       </div>
 
-      <!-- STEP 2: FORM URL APPS SCRIPT (TERBUKA SETELAH VERIFIKASI PIN ADMIN) -->
+      <!-- STEP 2: FORM URL APPS SCRIPT -->
       <div id="settings-form-body" class="hidden space-y-4">
         <div class="space-y-2">
           <label class="text-xs font-bold text-slate-600">Web App URL (Berakhiran /exec)</label>
@@ -991,7 +984,69 @@
       apiUrl: "",
       activeTab: "kasir",
       namaKantin: "Kantin Arabi",
-// ... existing code ... -->
+      users: [],
+      products: [],
+      recentTrx: [],
+      totalTrxCount: 0,
+      displayedTrx: [],
+      isArchiveMutasi: false,
+      recentSettlements: [],
+      summary: {
+        totalSaldoSantri: 0,
+        totalJajanHariIni: 0,
+        hakKantinBelumCair: 0
+      },
+      selectedSantri: null,
+      cart: [],
+      inputMode: "katalog",
+      adminUnlocked: false,
+      adminSubTab: "topup",
+      pendingCancelTrxId: null,
+      dailyReportData: null,
+      isScanning: false,
+      isSyncing: false,
+      liveTimer: null,
+      kasirScanner: null,
+      topupScanner: null,
+      previewUser: null
+    };
+
+    const UI = {
+      fmtRp(num) {
+        const n = Number(num) || 0;
+        return "Rp " + n.toLocaleString("id-ID");
+      },
+      esc(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      },
+      toast(msg, type = "info") {
+        const container = document.getElementById("toast-container");
+        if (!container) return;
+        const el = document.createElement("div");
+        const colors = {
+          success: "bg-emerald-600 text-white",
+          error: "bg-rose-600 text-white",
+          warning: "bg-amber-500 text-slate-950",
+          info: "bg-slate-900 text-white"
+        };
+        el.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-lg text-xs font-bold pointer-events-auto transition-all`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          setTimeout(() => el.remove(), 250);
+        }, 3200);
+      },
+      loading(show, text = "Memproses...") {
+        const overlay = document.getElementById("loading-overlay");
+        const label = document.getElementById("loading-text");
+        if (label) label.textContent = text;
+        if (overlay) overlay.classList.toggle("hidden", !show);
+      },
       setConnStatus(status, text) {
         const dot = document.getElementById("conn-dot");
         const label = document.getElementById("conn-text");
@@ -1003,7 +1058,47 @@
         if (label) label.textContent = text;
       },
       copyFallback(text) {
-// ... existing code ... -->
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand("copy");
+          this.toast("Berhasil disalin ke clipboard!", "success");
+        } catch (e) {
+          this.toast("Gagal menyalin teks.", "error");
+        }
+        document.body.removeChild(ta);
+      },
+      beep() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = 880;
+          gain.gain.value = 0.06;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          setTimeout(() => { osc.stop(); ctx.close(); }, 110);
+        } catch (e) {}
+      }
+    };
+
+    const App = {
+      init() {
+        const params = new URLSearchParams(window.location.search);
+        const paramApi = params.get("api");
+        if (paramApi && paramApi.startsWith("http")) {
+          localStorage.setItem("kantin_api_url", paramApi.trim());
+        }
+
+        State.apiUrl = (localStorage.getItem("kantin_api_url") || DEFAULT_API_URL || "").trim();
+
         Kasir.renderKatalog();
         Kasir.renderCart();
         this.switchTab("kasir");
@@ -1034,7 +1129,189 @@
       },
 
       async apiCall(action, payload = {}) {
-// ... existing code ... -->
+        if (!State.apiUrl) {
+          throw new Error("URL Backend Apps Script belum diatur. Klik ikon gerigi ⚙.");
+        }
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 16000);
+
+        try {
+          const res = await fetch(State.apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action, payload }),
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          const json = await res.json();
+          if (!json.success) {
+            throw new Error(json.message || "Terjadi kesalahan pada server.");
+          }
+          return json.data;
+        } catch (err) {
+          clearTimeout(timer);
+          // Fallback GET untuk browser mobile tertentu
+          const qs = new URLSearchParams({
+            action,
+            payload: JSON.stringify(payload)
+          });
+          const resGet = await fetch(`${State.apiUrl}?${qs.toString()}`);
+          const jsonGet = await resGet.json();
+          if (!jsonGet.success) {
+            throw new Error(jsonGet.message || err.message || "Gagal terhubung ke server.");
+          }
+          return jsonGet.data;
+        }
+      },
+
+      async syncData(manual = false, silent = false) {
+        if (!State.apiUrl) {
+          if (manual) UI.toast("Atur URL Apps Script terlebih dahulu lewat ikon gerigi ⚙.", "warning");
+          return;
+        }
+        if (State.isSyncing) return;
+        State.isSyncing = true;
+
+        if (!silent) UI.setConnStatus("syncing", "Menyinkronkan data...");
+
+        try {
+          const data = await this.apiCall("GET_INIT_DATA");
+          this.applyInitData(data);
+          const timeNow = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+          UI.setConnStatus("online", `Live • Aktif (${timeNow})`);
+          if (manual) UI.toast("Data berhasil disinkronkan!", "success");
+        } catch (err) {
+          UI.setConnStatus("offline", "Gagal Terhubung");
+          if (manual) UI.toast(err.message, "error");
+        } finally {
+          State.isSyncing = false;
+        }
+      },
+
+      applyInitData(data) {
+        if (!data) return;
+
+        if (data.namaKantin) {
+          State.namaKantin = data.namaKantin;
+          const hTitle = document.getElementById("header-kantin-name");
+          if (hTitle) hTitle.textContent = State.namaKantin;
+        }
+
+        // Urutkan murid berdasarkan Kelas lalu Nama (A-Z)
+        State.users = (data.users || []).slice().sort((a, b) => {
+          const kA = String(a.Kelas || "").trim();
+          const kB = String(b.Kelas || "").trim();
+          const cmpKelas = kA.localeCompare(kB, "id", { numeric: true, sensitivity: "base" });
+          if (cmpKelas !== 0) return cmpKelas;
+          return String(a.Nama || "").localeCompare(String(b.Nama || ""), "id", { sensitivity: "base" });
+        });
+
+        State.products = data.products || [];
+        State.recentTrx = data.recentTrx || [];
+        State.totalTrxCount = Number(data.totalTrxCount || State.recentTrx.length);
+        if (!State.isArchiveMutasi) {
+          State.displayedTrx = State.recentTrx;
+        }
+        State.recentSettlements = data.recentSettlements || [];
+        if (data.summary) State.summary = data.summary;
+
+        // Perbarui saldo murid terpilih di kasir bila sedang aktif
+        if (State.selectedSantri) {
+          const updated = State.users.find(u => u.ID_Santri === State.selectedSantri.ID_Santri);
+          if (updated) {
+            State.selectedSantri = updated;
+            Kasir.renderSelectedSantri();
+          }
+        }
+
+        Kasir.populateSantriSelect();
+        Kasir.renderKatalog();
+
+        if (State.adminUnlocked) {
+          Bendahara.renderAll();
+        }
+      },
+
+      switchTab(tab) {
+        State.activeTab = tab;
+        const views = ["kasir", "bendahara", "wali"];
+        views.forEach(v => {
+          const sec = document.getElementById(`view-${v}`);
+          if (sec) sec.classList.toggle("hidden", v !== tab);
+
+          const btnD = document.getElementById(`nav-${v}-desktop`);
+          if (btnD) {
+            btnD.className = v === tab
+              ? "btn-tactile flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white shadow-xs"
+              : "btn-tactile flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900";
+          }
+
+          const btnM = document.getElementById(`nav-${v}-mobile`);
+          if (btnM) {
+            btnM.className = v === tab
+              ? "btn-tactile flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white shadow-xs"
+              : "btn-tactile flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-bold transition-all bg-slate-100 text-slate-600";
+          }
+        });
+
+        const mobileBar = document.getElementById("mobile-cart-bar");
+        if (mobileBar) {
+          mobileBar.classList.toggle("hidden", tab !== "kasir");
+        }
+      },
+
+      openSettingsModal() {
+        const modal = document.getElementById("settings-modal");
+        const pinGate = document.getElementById("settings-pin-gate");
+        const formBody = document.getElementById("settings-form-body");
+        const pinInput = document.getElementById("settings-admin-pin-input");
+        const urlInput = document.getElementById("api-url-input");
+
+        if (urlInput) urlInput.value = State.apiUrl || "";
+        if (pinInput) pinInput.value = "";
+
+        // Jika API belum pernah diset atau admin sudah login, langsung buka form
+        if (!State.apiUrl || State.adminUnlocked) {
+          if (pinGate) pinGate.classList.add("hidden");
+          if (formBody) formBody.classList.remove("hidden");
+        } else {
+          if (pinGate) pinGate.classList.remove("hidden");
+          if (formBody) formBody.classList.add("hidden");
+        }
+
+        if (modal) modal.classList.remove("hidden");
+      },
+
+      async unlockSettingsModal() {
+        const pin = (document.getElementById("settings-admin-pin-input")?.value || "").trim();
+        if (!pin) {
+          UI.toast("Masukkan PIN Admin terlebih dahulu.", "warning");
+          return;
+        }
+        UI.loading(true, "Memverifikasi PIN Admin...");
+        try {
+          await this.apiCall("VERIFY_ROLE_PIN", { role: "ADMIN", pin });
+          document.getElementById("settings-pin-gate")?.classList.add("hidden");
+          document.getElementById("settings-form-body")?.classList.remove("hidden");
+          UI.toast("PIN Admin valid.", "success");
+        } catch (err) {
+          UI.toast(err.message || "PIN Admin salah!", "error");
+        } finally {
+          UI.loading(false);
+        }
+      },
+
+      closeSettingsModal() {
+        document.getElementById("settings-modal")?.classList.add("hidden");
+      },
+
+      saveApiUrl() {
+        const val = (document.getElementById("api-url-input")?.value || "").trim();
+        if (!val || !val.startsWith("http")) {
+          UI.toast("Masukkan URL Web App Apps Script yang valid.", "warning");
+          return;
+        }
         State.apiUrl = val;
         localStorage.setItem("kantin_api_url", val);
         this.closeSettingsModal();
@@ -1042,13 +1319,1115 @@
         this.startLiveSync();
       },
 
-      openSettingsModal() {
-// ... existing code ... -->
-        if (data.namaKantin) {
-          State.namaKantin = data.namaKantin;
-          const hTitle = document.getElementById("header-kantin-name");
-          if (hTitle) hTitle.textContent = State.namaKantin;
+      copyShareableUrl() {
+        const val = (document.getElementById("api-url-input")?.value || State.apiUrl || "").trim();
+        if (!val) {
+          UI.toast("Isi URL Web App terlebih dahulu.", "warning");
+          return;
+        }
+        const baseUrl = window.location.origin + window.location.pathname;
+        const shareUrl = `${baseUrl}?api=${encodeURIComponent(val)}`;
+        UI.copyFallback(shareUrl);
+      }
+    };
+
+    const Kasir = {
+      populateSantriSelect() {
+        const sel = document.getElementById("kasir-santri-select");
+        if (!sel) return;
+        const prev = sel.value;
+        let html = `<option value="">-- Pilih dari Daftar Murid (${State.users.length}) --</option>`;
+        State.users.forEach(u => {
+          html += `<option value="${UI.esc(u.ID_Santri)}">[${UI.esc(u.Kelas || "-")}] ${UI.esc(u.Nama)} (${UI.esc(u.ID_Santri)}) - ${UI.fmtRp(u.Saldo)}</option>`;
+        });
+        sel.innerHTML = html;
+        if (prev) sel.value = prev;
+      },
+
+      handleSearchInput(q) {
+        const box = document.getElementById("kasir-search-dropdown");
+        if (!box) return;
+        const term = String(q || "").trim().toLowerCase();
+        if (!term) {
+          box.classList.add("hidden");
+          return;
         }
 
-        // Urutkan murid berdasarkan Kelas (natural sort) lalu Nama (A-Z)
-// ... existing code ... -->
+        const exact = State.users.find(u => u.ID_Santri.toLowerCase() === term);
+        if (exact) {
+          this.selectSantriById(exact.ID_Santri);
+          box.classList.add("hidden");
+          return;
+        }
+
+        const matches = State.users.filter(u =>
+          u.ID_Santri.toLowerCase().includes(term) ||
+          String(u.Nama || "").toLowerCase().includes(term) ||
+          String(u.Kelas || "").toLowerCase().includes(term)
+        ).slice(0, 8);
+
+        if (matches.length === 0) {
+          box.innerHTML = `<div class="px-3 py-2.5 text-xs text-slate-400">Murid tidak ditemukan</div>`;
+        } else {
+          box.innerHTML = matches.map(u => `
+            <button type="button" onclick="Kasir.selectSantriById('${UI.esc(u.ID_Santri)}')" class="w-full text-left px-3 py-2 hover:bg-emerald-50 border-b border-slate-100 last:border-none flex items-center justify-between text-xs">
+              <div>
+                <span class="font-bold text-slate-900">${UI.esc(u.Nama)}</span>
+                <span class="text-slate-500 ml-1">(${UI.esc(u.ID_Santri)} • ${UI.esc(u.Kelas || "-")})</span>
+              </div>
+              <span class="font-extrabold text-emerald-700">${UI.fmtRp(u.Saldo)}</span>
+            </button>
+          `).join("");
+        }
+        box.classList.remove("hidden");
+      },
+
+      selectSantriById(id) {
+        const cleanId = String(id || "").trim().toUpperCase();
+        const found = State.users.find(u => String(u.ID_Santri).toUpperCase() === cleanId);
+        document.getElementById("kasir-search-dropdown")?.classList.add("hidden");
+        if (!found) return;
+
+        State.selectedSantri = found;
+        const sel = document.getElementById("kasir-santri-select");
+        const inp = document.getElementById("kasir-santri-input");
+        if (sel) sel.value = found.ID_Santri;
+        if (inp) inp.value = `${found.ID_Santri} - ${found.Nama}`;
+
+        this.renderSelectedSantri();
+      },
+
+      renderSelectedSantri() {
+        const card = document.getElementById("selected-santri-card");
+        const u = State.selectedSantri;
+        const nameD = document.getElementById("chk-santri-name-desktop");
+        const saldoD = document.getElementById("chk-santri-saldo-desktop");
+        const bannerD = document.getElementById("checkout-santri-banner-desktop");
+        const nameM = document.getElementById("chk-santri-name-mobile");
+        const saldoM = document.getElementById("chk-santri-saldo-mobile");
+
+        if (!u) {
+          card?.classList.add("hidden");
+          if (nameD) nameD.textContent = "Belum ada murid dipilih";
+          if (saldoD) saldoD.textContent = "-";
+          if (bannerD) bannerD.className = "rounded-2xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 flex items-center justify-between gap-2";
+          if (nameM) nameM.textContent = "Belum ada murid dipilih";
+          if (saldoM) saldoM.textContent = "Rp 0";
+          return;
+        }
+
+        card?.classList.remove("hidden");
+        document.getElementById("sc-id").textContent = u.ID_Santri;
+        document.getElementById("sc-kelas").textContent = `Kelas ${u.Kelas || "-"}`;
+        document.getElementById("sc-nama").textContent = u.Nama;
+        document.getElementById("sc-limit").textContent = u.Limit_Harian > 0 ? `Limit Harian: ${UI.fmtRp(u.Limit_Harian)}` : "Limit Harian: Tanpa Batas";
+        document.getElementById("sc-saldo").textContent = UI.fmtRp(u.Saldo);
+
+        if (nameD) nameD.textContent = `${u.Nama} (${u.ID_Santri} • ${u.Kelas || "-"})`;
+        if (saldoD) saldoD.textContent = UI.fmtRp(u.Saldo);
+        if (bannerD) bannerD.className = "rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 flex items-center justify-between gap-2";
+        if (nameM) nameM.textContent = `${u.Nama} (${u.ID_Santri} • ${u.Kelas || "-"})`;
+        if (saldoM) saldoM.textContent = UI.fmtRp(u.Saldo);
+      },
+
+      clearSantri() {
+        State.selectedSantri = null;
+        const sel = document.getElementById("kasir-santri-select");
+        const inp = document.getElementById("kasir-santri-input");
+        if (sel) sel.value = "";
+        if (inp) inp.value = "";
+        this.renderSelectedSantri();
+      },
+
+      async toggleScanner() {
+        if (State.isScanning) {
+          await this.stopScanner();
+          return;
+        }
+        const wrapper = document.getElementById("qr-reader-wrapper");
+        const label = document.getElementById("scan-btn-label");
+        if (!wrapper) return;
+
+        wrapper.classList.remove("hidden");
+        if (label) label.textContent = "Tutup Kamera";
+        State.isScanning = true;
+
+        try {
+          State.kasirScanner = new Html5Qrcode("qr-reader");
+          await State.kasirScanner.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 220, height: 220 } },
+            (decodedText) => {
+              const code = String(decodedText || "").trim();
+              if (code) {
+                UI.beep();
+                this.selectSantriById(code);
+                UI.toast(`Kartu terbaca: ${code}`, "success");
+                this.stopScanner();
+              }
+            }
+          );
+        } catch (err) {
+          UI.toast("Kamera tidak dapat diakses. Gunakan pilih/ketik manual.", "warning");
+          this.stopScanner();
+        }
+      },
+
+      async stopScanner() {
+        State.isScanning = false;
+        const wrapper = document.getElementById("qr-reader-wrapper");
+        const label = document.getElementById("scan-btn-label");
+        if (wrapper) wrapper.classList.add("hidden");
+        if (label) label.textContent = "Scan QR Kartu";
+        if (State.kasirScanner) {
+          try {
+            await State.kasirScanner.stop();
+            State.kasirScanner.clear();
+          } catch (e) {}
+          State.kasirScanner = null;
+        }
+      },
+
+      switchInputMode(mode) {
+        State.inputMode = mode;
+        const katBox = document.getElementById("kasir-mode-katalog");
+        const manBox = document.getElementById("kasir-mode-manual");
+        const btnKat = document.getElementById("mode-btn-katalog");
+        const btnMan = document.getElementById("mode-btn-manual");
+
+        if (katBox) katBox.classList.toggle("hidden", mode !== "katalog");
+        if (manBox) manBox.classList.toggle("hidden", mode !== "manual");
+
+        if (btnKat) {
+          btnKat.className = mode === "katalog"
+            ? "btn-tactile px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-2xs"
+            : "btn-tactile px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900";
+        }
+        if (btnMan) {
+          btnMan.className = mode === "manual"
+            ? "btn-tactile px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-2xs"
+            : "btn-tactile px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900";
+        }
+      },
+
+      renderKatalog() {
+        const grid = document.getElementById("katalog-grid");
+        if (!grid) return;
+        const q = (document.getElementById("katalog-search")?.value || "").trim().toLowerCase();
+        const items = State.products.filter(p =>
+          !q || String(p.Nama_Item || "").toLowerCase().includes(q) || String(p.Kategori || "").toLowerCase().includes(q)
+        );
+
+        if (items.length === 0) {
+          grid.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-slate-400">Belum ada menu tersedia.</div>`;
+          return;
+        }
+
+        grid.innerHTML = items.map(p => {
+          const outOfStock = Number(p.Stok) <= 0;
+          return `
+            <button type="button" ${outOfStock ? "disabled" : ""} onclick="Kasir.addProductToCart('${UI.esc(p.ID_Produk)}')"
+              class="btn-tactile text-left p-3 rounded-2xl border ${outOfStock ? "bg-slate-100 border-slate-200 opacity-50 cursor-not-allowed" : "bg-white hover:bg-emerald-50/70 border-slate-200 hover:border-emerald-300"} shadow-2xs flex flex-col justify-between gap-1.5">
+              <div>
+                <span class="text-[10px] font-bold uppercase text-slate-400">${UI.esc(p.Kategori || "Menu")}</span>
+                <h4 class="font-bold text-xs text-slate-900 line-clamp-2 mt-0.5">${UI.esc(p.Nama_Item)}</h4>
+              </div>
+              <div class="flex items-center justify-between pt-1">
+                <span class="font-extrabold text-xs text-emerald-700">${UI.fmtRp(p.Harga)}</span>
+                <span class="text-[10px] font-semibold ${outOfStock ? "text-rose-600" : "text-slate-400"}">Stok: ${p.Stok}</span>
+              </div>
+            </button>
+          `;
+        }).join("");
+      },
+
+      addProductToCart(idProduk) {
+        const prod = State.products.find(p => String(p.ID_Produk) === String(idProduk));
+        if (!prod) return;
+        const existing = State.cart.find(c => c.id === prod.ID_Produk);
+        if (existing) {
+          if (existing.qty + 1 > Number(prod.Stok)) {
+            UI.toast("Stok menu tidak mencukupi.", "warning");
+            return;
+          }
+          existing.qty += 1;
+        } else {
+          State.cart.push({
+            id: prod.ID_Produk,
+            name: prod.Nama_Item,
+            price: Number(prod.Harga),
+            qty: 1,
+            isManual: false
+          });
+        }
+        this.renderCart();
+      },
+
+      addQuickNominal(val) {
+        const inp = document.getElementById("manual-nominal-input");
+        if (!inp) return;
+        const curr = Number(inp.value) || 0;
+        inp.value = curr + Number(val);
+      },
+
+      resetManualNominal() {
+        const inp = document.getElementById("manual-nominal-input");
+        const note = document.getElementById("manual-note-input");
+        if (inp) inp.value = "";
+        if (note) note.value = "";
+      },
+
+      addManualToCart() {
+        const nom = Number(document.getElementById("manual-nominal-input")?.value) || 0;
+        const note = (document.getElementById("manual-note-input")?.value || "").trim() || "Jajan Kantin";
+        if (nom <= 0) {
+          UI.toast("Masukkan nominal belanja terlebih dahulu.", "warning");
+          return;
+        }
+        State.cart.push({
+          id: "MAN-" + Date.now(),
+          name: note,
+          price: nom,
+          qty: 1,
+          isManual: true
+        });
+        this.resetManualNominal();
+        this.renderCart();
+        UI.toast("Nominal ditambahkan ke keranjang.", "success");
+      },
+
+      updateCartQty(idx, delta) {
+        const item = State.cart[idx];
+        if (!item) return;
+        item.qty += delta;
+        if (item.qty <= 0) {
+          State.cart.splice(idx, 1);
+        }
+        this.renderCart();
+      },
+
+      clearCart() {
+        State.cart = [];
+        this.renderCart();
+      },
+
+      renderCart() {
+        const total = State.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+        const totalItems = State.cart.reduce((sum, item) => sum + item.qty, 0);
+
+        const html = State.cart.length === 0
+          ? `<div class="text-center py-6 text-xs text-slate-400">Keranjang belanja masih kosong</div>`
+          : State.cart.map((item, idx) => `
+              <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-2 text-xs">
+                <div class="min-w-0">
+                  <p class="font-bold text-slate-800 truncate">${UI.esc(item.name)}</p>
+                  <span class="text-[11px] text-slate-500">${UI.fmtRp(item.price)} x ${item.qty}</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="Kasir.updateCartQty(${idx}, -1)" class="w-6 h-6 rounded-lg bg-white border border-slate-300 font-bold text-slate-700">-</button>
+                  <span class="w-5 text-center font-extrabold">${item.qty}</span>
+                  <button type="button" onclick="Kasir.updateCartQty(${idx}, 1)" class="w-6 h-6 rounded-lg bg-white border border-slate-300 font-bold text-slate-700">+</button>
+                </div>
+              </div>
+            `).join("");
+
+        const boxD = document.getElementById("cart-items-box-desktop");
+        const boxM = document.getElementById("cart-items-box-mobile");
+        if (boxD) boxD.innerHTML = html;
+        if (boxM) boxM.innerHTML = html;
+
+        const totD = document.getElementById("kasir-total-desktop");
+        const totM = document.getElementById("kasir-total-mobile");
+        const totBar = document.getElementById("mobile-total-display");
+        const cntBar = document.getElementById("mobile-cart-count");
+
+        if (totD) totD.textContent = UI.fmtRp(total);
+        if (totM) totM.textContent = UI.fmtRp(total);
+        if (totBar) totBar.textContent = UI.fmtRp(total);
+        if (cntBar) cntBar.textContent = totalItems;
+      },
+
+      openMobileCheckout() {
+        if (State.cart.length === 0) {
+          UI.toast("Keranjang belanja masih kosong.", "warning");
+          return;
+        }
+        this.renderSelectedSantri();
+        document.getElementById("mobile-checkout-modal")?.classList.remove("hidden");
+      },
+
+      closeMobileCheckout() {
+        document.getElementById("mobile-checkout-modal")?.classList.add("hidden");
+      },
+
+      async submitCheckout(source) {
+        if (!State.selectedSantri) {
+          UI.toast("Pilih atau scan kartu murid terlebih dahulu.", "warning");
+          return;
+        }
+        if (State.cart.length === 0) {
+          UI.toast("Keranjang belanja masih kosong.", "warning");
+          return;
+        }
+
+        const pinEl = document.getElementById(source === "mobile" ? "kasir-pin-mobile" : "kasir-pin-desktop");
+        const petugasEl = document.getElementById(source === "mobile" ? "kasir-petugas-mobile" : "kasir-petugas-desktop");
+        const pin = (pinEl?.value || "").trim();
+        const petugas = (petugasEl?.value || "").trim() || "Kasir";
+
+        if (!pin) {
+          UI.toast("Masukkan PIN kartu murid.", "warning");
+          return;
+        }
+
+        const total = State.cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+        const detailText = State.cart.map(i => `${i.name} (${i.qty}x)`).join(", ");
+        const productItems = State.cart.filter(i => !i.isManual).map(i => ({ id: i.id, qty: i.qty }));
+
+        UI.loading(true, "Memproses pembayaran...");
+        try {
+          const res = await App.apiCall("PROCESS_JAJAN", {
+            idSantri: State.selectedSantri.ID_Santri,
+            pin,
+            nominal: total,
+            items: productItems,
+            detailText,
+            petugas
+          });
+
+          if (pinEl) pinEl.value = "";
+          this.closeMobileCheckout();
+          this.clearCart();
+          this.clearSantri();
+
+          Receipt.show({
+            type: "STRUK PEMBAYARAN JAJAN",
+            id: res.idTrx,
+            time: new Date().toLocaleString("id-ID"),
+            santri: `${res.nama} (${res.idSantri})`,
+            petugas: res.petugas,
+            detail: res.detailItem,
+            nominal: res.nominal,
+            saldo: res.sisaSaldo
+          });
+
+          App.syncData(false, true);
+        } catch (err) {
+          UI.toast(err.message || "Pembayaran gagal.", "error");
+        } finally {
+          UI.loading(false);
+        }
+      }
+    };
+
+    const Bendahara = {
+      async unlock() {
+        const pin = (document.getElementById("admin-pin-input")?.value || "").trim();
+        if (!pin) {
+          UI.toast("Masukkan PIN Admin terlebih dahulu.", "warning");
+          return;
+        }
+        UI.loading(true, "Memverifikasi PIN Admin...");
+        try {
+          await App.apiCall("VERIFY_ROLE_PIN", { role: "ADMIN", pin });
+          State.adminUnlocked = true;
+          document.getElementById("admin-pin-input").value = "";
+          document.getElementById("bendahara-lock")?.classList.add("hidden");
+          document.getElementById("bendahara-content")?.classList.remove("hidden");
+          this.renderAll();
+          UI.toast("Akses Admin terbuka.", "success");
+        } catch (err) {
+          UI.toast(err.message || "PIN Admin salah!", "error");
+        } finally {
+          UI.loading(false);
+        }
+      },
+
+      lock() {
+        State.adminUnlocked = false;
+        this.stopTopupScanner();
+        document.getElementById("bendahara-content")?.classList.add("hidden");
+        document.getElementById("bendahara-lock")?.classList.remove("hidden");
+      },
+
+      switchSubTab(tab) {
+        State.adminSubTab = tab;
+        const tabs = ["topup", "murid", "menu", "mutasi", "settle", "rekap"];
+        tabs.forEach(t => {
+          document.getElementById(`subtab-${t}`)?.classList.toggle("hidden", t !== tab);
+          const btn = document.getElementById(`subtab-btn-${t}`);
+          if (btn) {
+            btn.className = t === tab
+              ? "btn-tactile shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-xs"
+              : "btn-tactile shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200";
+          }
+        });
+
+        if (tab === "rekap") {
+          const inp = document.getElementById("rekap-date-input");
+          if (inp && !inp.value) {
+            this.setRekapToday();
+          } else {
+            this.loadDailyReport();
+          }
+        }
+      },
+
+      renderAll() {
+        document.getElementById("stat-total-saldo").textContent = UI.fmtRp(State.summary.totalSaldoSantri);
+        document.getElementById("stat-jajan-today").textContent = UI.fmtRp(State.summary.totalJajanHariIni);
+        document.getElementById("stat-hak-kantin").textContent = UI.fmtRp(State.summary.hakKantinBelumCair);
+        document.getElementById("stat-total-users").textContent = State.users.length;
+        document.getElementById("settle-available-text").textContent = UI.fmtRp(State.summary.hakKantinBelumCair);
+
+        this.populateTopupSelect();
+        this.populateKelasFilter();
+        this.renderUsersTable();
+        this.renderProductsTable();
+        this.renderMutasiTable();
+        this.renderSettlementTable();
+      },
+
+      populateTopupSelect() {
+        const sel = document.getElementById("topup-santri-select");
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = `<option value="">-- Pilih Murid (${State.users.length}) --</option>` +
+          State.users.map(u => `<option value="${UI.esc(u.ID_Santri)}">[${UI.esc(u.Kelas || "-")}] ${UI.esc(u.Nama)} (${UI.esc(u.ID_Santri)}) - Saldo: ${UI.fmtRp(u.Saldo)}</option>`).join("");
+        if (prev) sel.value = prev;
+      },
+
+      async toggleTopupScanner() {
+        if (State.topupScanner) {
+          await this.stopTopupScanner();
+          return;
+        }
+        const wrap = document.getElementById("topup-qr-wrapper");
+        const lbl = document.getElementById("topup-scan-label");
+        if (wrap) wrap.classList.remove("hidden");
+        if (lbl) lbl.textContent = "Tutup";
+        State.isScanning = true;
+        try {
+          State.topupScanner = new Html5Qrcode("topup-qr-reader");
+          await State.topupScanner.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 200, height: 200 } },
+            (text) => {
+              const code = String(text || "").trim().toUpperCase();
+              const found = State.users.find(u => String(u.ID_Santri).toUpperCase() === code);
+              if (found) {
+                UI.beep();
+                document.getElementById("topup-santri-select").value = found.ID_Santri;
+                UI.toast(`Murid dipilih: ${found.Nama}`, "success");
+                this.stopTopupScanner();
+              }
+            }
+          );
+        } catch (err) {
+          UI.toast("Kamera tidak dapat diakses.", "warning");
+          this.stopTopupScanner();
+        }
+      },
+
+      async stopTopupScanner() {
+        State.isScanning = false;
+        document.getElementById("topup-qr-wrapper")?.classList.add("hidden");
+        const lbl = document.getElementById("topup-scan-label");
+        if (lbl) lbl.textContent = "Scan QR";
+        if (State.topupScanner) {
+          try {
+            await State.topupScanner.stop();
+            State.topupScanner.clear();
+          } catch (e) {}
+          State.topupScanner = null;
+        }
+      },
+
+      async submitTopup() {
+        const idSantri = document.getElementById("topup-santri-select")?.value || "";
+        const nominal = Number(document.getElementById("topup-nominal")?.value) || 0;
+        const metode = document.getElementById("topup-metode")?.value || "Tunai";
+        const petugas = (document.getElementById("topup-petugas")?.value || "").trim() || "Bendahara";
+
+        if (!idSantri) return UI.toast("Pilih murid terlebih dahulu.", "warning");
+        if (nominal <= 0) return UI.toast("Masukkan nominal Top-Up yang valid.", "warning");
+
+        UI.loading(true, "Memproses Top-Up...");
+        try {
+          const res = await App.apiCall("PROCESS_TOPUP", { idSantri, nominal, metode, petugas });
+          document.getElementById("topup-nominal").value = "";
+          Receipt.show({
+            type: "BUKTI TOP-UP SALDO",
+            id: res.idTrx,
+            time: new Date().toLocaleString("id-ID"),
+            santri: `${res.nama} (${res.idSantri})`,
+            petugas: res.petugas,
+            detail: res.detailItem,
+            nominal: res.nominal,
+            saldo: res.saldoBaru
+          });
+          App.syncData(false, true);
+        } catch (err) {
+          UI.toast(err.message || "Top-Up gagal.", "error");
+        } finally {
+          UI.loading(false);
+        }
+      },
+
+      populateKelasFilter() {
+        const sel = document.getElementById("print-kelas-select");
+        if (!sel) return;
+        const prev = sel.value;
+        const kelasList = [...new Set(State.users.map(u => String(u.Kelas || "").trim()).filter(Boolean))]
+          .sort((a, b) => a.localeCompare(b, "id", { numeric: true, sensitivity: "base" }));
+        sel.innerHTML = `<option value="">Semua Kelas (${State.users.length})</option>` +
+          kelasList.map(k => `<option value="${UI.esc(k)}">Kelas ${UI.esc(k)}</option>`).join("");
+        if (prev) sel.value = prev;
+      },
+
+      renderUsersTable() {
+        const tbody = document.getElementById("users-table-body");
+        if (!tbody) return;
+        const q = (document.getElementById("murid-search-input")?.value || "").trim().toLowerCase();
+        const filterKelas = document.getElementById("print-kelas-select")?.value || "";
+
+        const list = State.users.filter(u => {
+          const matchKelas = !filterKelas || String(u.Kelas || "").trim() === filterKelas;
+          const matchQ = !q ||
+            String(u.ID_Santri).toLowerCase().includes(q) ||
+            String(u.Nama).toLowerCase().includes(q) ||
+            String(u.Kelas).toLowerCase().includes(q);
+          return matchKelas && matchQ;
+        });
+
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Tidak ada data murid</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = list.map(u => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-2 font-extrabold text-slate-800">${UI.esc(u.ID_Santri)}</td>
+            <td class="py-2.5 px-2">
+              <div class="font-bold text-slate-900">${UI.esc(u.Nama)}</div>
+              <div class="text-[11px] text-slate-500">Kelas ${UI.esc(u.Kelas || "-")}</div>
+            </td>
+            <td class="py-2.5 px-2 text-right font-extrabold text-emerald-700">${UI.fmtRp(u.Saldo)}</td>
+            <td class="py-2.5 px-2 text-right text-slate-600">${u.Limit_Harian > 0 ? UI.fmtRp(u.Limit_Harian) : "Bebas"}</td>
+            <td class="py-2.5 px-2 text-center">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.Status === "AKTIF" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-700"}">
+                ${UI.esc(u.Status)}
+              </span>
+            </td>
+            <td class="py-2.5 px-2 text-right space-x-1 whitespace-nowrap">
+              <button type="button" onclick="Bendahara.openQrModal('${UI.esc(u.ID_Santri)}')" class="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold text-[11px]">Kartu</button>
+              <button type="button" onclick="Bendahara.editUser('${UI.esc(u.ID_Santri)}')" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold text-[11px]">Edit</button>
+            </td>
+          </tr>
+        `).join("");
+      },
+
+      editUser(id) {
+        const u = State.users.find(x => x.ID_Santri === id);
+        if (!u) return;
+        document.getElementById("usr-id").value = u.ID_Santri;
+        document.getElementById("usr-nama").value = u.Nama;
+        document.getElementById("usr-kelas").value = u.Kelas || "";
+        document.getElementById("usr-pin").value = "";
+        document.getElementById("usr-saldo").value = u.Saldo;
+        document.getElementById("usr-limit").value = u.Limit_Harian;
+        document.getElementById("usr-status").value = u.Status || "AKTIF";
+      },
+
+      resetUserForm() {
+        document.getElementById("usr-id").value = "";
+        document.getElementById("usr-nama").value = "";
+        document.getElementById("usr-kelas").value = "";
+        document.getElementById("usr-pin").value = "";
+        document.getElementById("usr-saldo").value = "0";
+        document.getElementById("usr-limit").value = "15000";
+        document.getElementById("usr-status").value = "AKTIF";
+      },
+
+      async saveUser() {
+        const payload = {
+          ID_Santri: (document.getElementById("usr-id")?.value || "").trim().toUpperCase(),
+          Nama: (document.getElementById("usr-nama")?.value || "").trim(),
+          Kelas: (document.getElementById("usr-kelas")?.value || "").trim(),
+          PIN: (document.getElementById("usr-pin")?.value || "").trim(),
+          Saldo: Number(document.getElementById("usr-saldo")?.value) || 0,
+          Limit_Harian: Number(document.getElementById("usr-limit")?.value) || 0,
+          Status: document.getElementById("usr-status")?.value || "AKTIF"
+        };
+        if (!payload.ID_Santri || !payload.Nama) {
+          return UI.toast("ID Santri dan Nama wajib diisi.", "warning");
+        }
+        UI.loading(true, "Menyimpan data murid...");
+        try {
+          await App.apiCall("SAVE_USER", payload);
+          this.resetUserForm();
+          UI.toast("Data murid berhasil disimpan.", "success");
+          App.syncData(false, true);
+        } catch (err) {
+          UI.toast(err.message, "error");
+        } finally {
+          UI.loading(false);
+        }
+      },
+
+      buildIdCardHtml(u, qrDomId) {
+        return `
+          <div class="id-card-item rounded-2xl overflow-hidden border border-emerald-700/40 shadow-sm bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-800 text-white p-3.5 flex flex-col justify-between" style="width:85.6mm;height:54mm;">
+            <div class="flex items-center justify-between border-b border-white/20 pb-1.5">
+              <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded-lg bg-white text-emerald-800 font-extrabold text-[10px] flex items-center justify-center">KA</div>
+                <div>
+                  <div class="font-extrabold text-[11px] leading-tight uppercase">${UI.esc(State.namaKantin)}</div>
+                  <div class="text-[8px] text-emerald-200 tracking-wider uppercase">Kartu Jajan Cashless Santri</div>
+                </div>
+              </div>
+              <span class="text-[10px] font-extrabold bg-white/20 px-2 py-0.5 rounded">${UI.esc(u.ID_Santri)}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2.5 my-auto py-1">
+              <div class="min-w-0 flex-1">
+                <div class="text-[8px] uppercase tracking-wider text-emerald-200">Nama Pemegang Kartu</div>
+                <div class="font-extrabold text-xs leading-snug truncate">${UI.esc(u.Nama)}</div>
+                <div class="text-[10px] text-emerald-100 mt-0.5">Kelas: <strong>${UI.esc(u.Kelas || "-")}</strong></div>
+              </div>
+              <div class="bg-white p-1.5 rounded-xl shrink-0">
+                <div id="${qrDomId}" class="w-[58px] h-[58px]"></div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-[8px] text-emerald-200 border-t border-white/15 pt-1">
+              <span>Scan QR saat transaksi di kantin</span>
+              <span>Jaga kerahasiaan PIN</span>
+            </div>
+          </div>
+        `;
+      },
+
+      openQrModal(id) {
+        const u = State.users.find(x => x.ID_Santri === id);
+        if (!u) return;
+        State.previewUser = u;
+        const box = document.getElementById("single-card-preview");
+        box.innerHTML = this.buildIdCardHtml(u, "single-qr-canvas");
+        new QRCode(document.getElementById("single-qr-canvas"), {
+          text: u.ID_Santri,
+          width: 58,
+          height: 58,
+          correctLevel: QRCode.CorrectLevel.M
+        });
+        document.getElementById("qr-card-modal")?.classList.remove("hidden");
+      },
+
+      closeQrModal() {
+        document.getElementById("qr-card-modal")?.classList.add("hidden");
+      },
+
+      printSingleCard() {
+        if (!State.previewUser) return;
+        this.triggerPrintCards([State.previewUser]);
+      },
+
+      printCardsByClass() {
+        const filterKelas = document.getElementById("print-kelas-select")?.value || "";
+        const list = filterKelas
+          ? State.users.filter(u => String(u.Kelas || "").trim() === filterKelas)
+          : State.users;
+        if (list.length === 0) {
+          return UI.toast("Tidak ada kartu murid untuk dicetak.", "warning");
+        }
+        this.triggerPrintCards(list);
+      },
+
+      triggerPrintCards(list) {
+        const area = document.getElementById("print-area");
+        if (!area) return;
+        area.innerHTML = `<div class="flex flex-wrap gap-3">${list.map((u, idx) => this.buildIdCardHtml(u, `print-qr-${idx}`)).join("")}</div>`;
+        list.forEach((u, idx) => {
+          const el = document.getElementById(`print-qr-${idx}`);
+          if (el) {
+            new QRCode(el, {
+              text: u.ID_Santri,
+              width: 58,
+              height: 58,
+              correctLevel: QRCode.CorrectLevel.M
+            });
+          }
+        });
+        document.body.classList.add("print-mode-cards");
+        setTimeout(() => {
+          window.print();
+          document.body.classList.remove("print-mode-cards");
+        }, 250);
+      },
+
+      renderProductsTable() {
+        const tbody = document.getElementById("products-table-body");
+        if (!tbody) return;
+        if (State.products.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada menu kantin</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = State.products.map(p => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-2 font-extrabold text-slate-800">${UI.esc(p.ID_Produk)}</td>
+            <td class="py-2.5 px-2 font-bold text-slate-900">${UI.esc(p.Nama_Item)}</td>
+            <td class="py-2.5 px-2 text-slate-500">${UI.esc(p.Kategori)}</td>
+            <td class="py-2.5 px-2 text-right font-extrabold text-emerald-700">${UI.fmtRp(p.Harga)}</td>
+            <td class="py-2.5 px-2 text-center font-bold">${p.Stok}</td>
+            <td class="py-2.5 px-2 text-right space-x-1 whitespace-nowrap">
+              <button type="button" onclick="Bendahara.editProduct('${UI.esc(p.ID_Produk)}')" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold text-[11px]">Edit</button>
+              <button type="button" onclick="Bendahara.deleteProduct('${UI.esc(p.ID_Produk)}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold text-[11px]">Hapus</button>
+            </td>
+          </tr>
+        `).join("");
+      },
+
+      editProduct(id) {
+        const p = State.products.find(x => x.ID_Produk === id);
+        if (!p) return;
+        document.getElementById("prd-id").value = p.ID_Produk;
+        document.getElementById("prd-nama").value = p.Nama_Item;
+        document.getElementById("prd-harga").value = p.Harga;
+        document.getElementById("prd-stok").value = p.Stok;
+        document.getElementById("prd-kategori").value = p.Kategori || "Makanan";
+      },
+
+      resetProductForm() {
+        document.getElementById("prd-id").value = "";
+        document.getElementById("prd-nama").value = "";
+        document.getElementById("prd-harga").value = "";
+        document.getElementById("prd-stok").value = "";
+        document.getElementById("prd-kategori").value = "Makanan";
+      },
+
+      async saveProduct() {
+        const payload = {
+          ID_Produk: (document.getElementById("prd-id")?.value || "").trim().toUpperCase(),
+          Nama_Item: (document.getElementById("prd-nama")?.value || "").trim(),
+          Harga: Number(document.getElementById("prd-harga")?.value) || 0,
+          Stok: Number(document.getElementById("prd-stok")?.value) || 0,
+          Kategori: document.getElementById("prd-kategori")?.value || "Makanan"
+        };
+        if (!payload.Nama_Item || payload.Harga <= 0) {
+          return UI.toast("Nama menu dan harga wajib diisi.", "warning");
+        }
+        UI.loading(true, "Menyimpan menu...");
+        try {
+          await App.apiCall("SAVE_PRODUCT", payload);
+          this.resetProductForm();
+          UI.toast("Menu berhasil disimpan.", "success");
+          App.syncData(false, true);
+        } catch (err) {
+          UI.toast(err.message, "error");
+        } finally {
+          UI.loading(false);
+        }
+      },
+
+      async deleteProduct(id) {
+        UI.loading(true, "Menghapus menu...");
+        try {
+          await App.apiCall("DELETE_PRODUCT", { ID_Produk: id });
+          UI.toast("Menu dihapus.", "success");
+          App.syncData(false, true);
+        } catch (err) {
+          UI.toast(err.message, "error");
+        } finally {
+          UI.loading(false);
+        }
+      },
+
+      renderMutasiTable() {
+        const tbody = document.getElementById("trx-table-body");
+        if (!tbody) return;
+        const list = State.displayedTrx || [];
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Tidak ada riwayat transaksi</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = list.map(t => {
+          const isBatal = String(t.Tipe).toUpperCase() === "BATAL";
+          const isPending = State.pendingCancelTrxId === t.ID_Trx;
+          const timeStr = t.Timestamp ? new Date(t.Timestamp).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" }) : "-";
+          return `
+            <tr class="${isBatal ? "bg-rose-50/40 text-slate-400" : "hover:bg-slate-50"}">
+              <td class="py-2.5 px-2 whitespace-nowrap text-[11px]">${UI.esc(timeStr)}</td>
+              <td class="py-2.5 px-2 font-bold text-slate-800">${UI.esc(t.Nama_Santri)} <span class="text-[10px] text-slate-400">(${UI.esc(t.ID_Santri)})</span></td>
+              <td class="py-2.5 px-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                  isBatal ? "bg-rose-100 text-rose-700" :
+                  t.Tipe === "TOPUP" ? "bg-blue-100 text-blue-700" : "bg-emerald-100 text-emerald-700"
+                }">${UI.esc(t.Tipe)}</span>
+              </td>
+              <td class="py-2.5 px-2">${UI.esc(t.Detail_Item)}</td>
+              <td class="py-2.5 px-2 text-right font-extrabold ${isBatal ? "line-through" : "text-slate-900"}">${UI.fmtRp(t.Nominal)}</td>
+              <td class="py-2.5 px-2 text-right whitespace-nowrap">
+                ${isBatal
+                  ? `<span class="text-[10px] font-bold text-rose-500">Dibatalkan</span>`
+                  : `<button type="button" onclick="Bendahara.cancelTrx('${UI.esc(t.ID_Trx)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${isPending ? "bg-rose-600 text-white" : "bg-rose-50 text-rose-600 hover:bg-rose-100"}">
+                      ${isPending ? "Yakin Batal?" : "Batalkan"}
+                    </button>`
+                }
+              </td>
+            </tr>
+          `;
+        }).join("");
+      },
+
+      async cancelTrx(idTrx) {
+        if (State.pendingCancelTrxId !== idTrx) {
+          State.pendingCancelTrxId = idTrx;
+          this.renderMutasiTable();
+          return;
+        }
+        State.pendingCancelTrxId = null;
+        UI.loading(true, "Membatalkan transaksi...");
+        try {
+          await App.apiCall("CANCEL_TRANSACTION", { idTrx, petugas: "Admin" });
+          UI.toast("Transaksi dibatalkan & saldo dikembalikan.", "success");
+          App.syncData(false, true);
+        } catch (err) {
+          UI.toast(err.message, "error");
+        } finally {
+          UI.loading(false);
+        }
+      },
+
+      async searchArchiveMutasi() {
+        const startDate = document.getElementById("mutasi-start-date")?.value || "";
+        const endDate = document.getElementById("mutasi-end-date")?.value || "";
+        if (!startDate && !endDate) {
+          return UI.toast("Pilih tanggal awal atau tanggal akhir terlebih dahulu.", "warning");
+        }
+        UI.loading(true, "Mengambil arsip transaksi...");
+        try {
+          const data = await App.apiCall("GET_MUTASI_BY_DATE", { startDate, endDate });
+          State.isArchiveMutasi = true;
+          State.displayedTrx = data.transactions || [];
+          document.getElementById("mutasi-title").textContent = `Arsip Transaksi (${startDate || "Awal"} s/d ${endDate || "Sekarang"})`;
+          document.getElementById("mutasi-subtitle").textContent = `Ditemukan ${State.displayedTrx.length} transaksi.`;
+          this.renderMutasiTable();
+        } catch (err) {
+          UI.toast(err.message, "error");
+        } finally {
+          UI.loading(false);
+        }
+      },
+
+      resetActiveMutasi() {
+        State.isArchiveMutasi = false;
+        State.displayedTrx = State.recentTrx;
+        document.getElementById("mutasi-start-date").value = "";
+        document.getElementById("mutasi-end-date").value = "";
+        document.getElementById("mutasi-title").textContent = "Data Aktif (50 Transaksi Terbaru)";
+        document.getElementById("mutasi-subtitle").textContent = `Menampilkan 50 transaksi terbaru dari total ${State.totalTrxCount} transaksi.`;
+        this.renderMutasiTable();
+      },
+
+      exportMutasiCsv() {
+        const list = State.displayedTrx || [];
+        if (list.length === 0) return UI.toast("Tidak ada data untuk diexport.", "warning");
+        const headers = ["ID_Trx", "Timestamp", "ID_Santri", "Nama_Santri", "Tipe", "Nominal", "Detail_Item", "Petugas"];
+        const rows = list.map(t => headers.map(h => `"${String(t[h] ?? "").replace(/"/g, '""')}"`).join(","));
+        const csv = [headers.join(","), ...rows].join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `mutasi_kantin_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+
+      renderSettlementTable() {
+        const tbody = document.getElementById("settle-table-body");
+        if (!tbody) return;
+        if (State.recentSettlements.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">Belum ada riwayat pencairan</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = State.recentSettlements.map(s => `
+          <tr>
+            <td class="py-2.5 px-2 text-[11px]">${s.Timestamp ? new Date(s.Timestamp).toLocaleDateString("id-ID") : "-"}</td>
+            <td class="py-2.5 px-2 font-bold">${UI.esc(s.Penerima_Kantin)}</td>
+            <td class="py-2.5 px-2">${UI.esc(s.Metode)}</td>
+            <td class="py-2.5 px-2 text-right font-extrabold text-blue-700">${UI.fmtRp(s.Nominal)}</td>
+          </tr>
+        `).join("");
+      },
+
+      async submitSettlement() {
+        const payload = {
+          nominal: Number(document.getElementById("stl-nominal")?.value) || 0,
+          penerima: (document.getElementById("stl-penerima")?.value || "").trim(),
+          metode: document.getElementById("stl-metode")?.value || "Tunai",
+          bendahara: (document.getElementById("stl-bendahara")?.value || "").trim() || "Bendahara",
+          catatan: (document.getElementById("stl-catatan")?.value || "").trim(),
+          pinAdmin: (document.getElementById("stl-pin-admin")?.value || "").trim()
+        };
+        if (payload.nominal <= 0 || !payload.penerima || !payload.pinAdmin) {
+          return UI.toast("Lengkapi nominal, penerima, dan PIN Admin.", "warning");
+        }
+        UI.loading(true, "Mencatat pencairan dana...");
+        try {
+          await App.apiCall("PROCESS_SETTLEMENT", payload);
+          document.getElementById("stl-nominal").value = "";
+          document.getElementById("stl-catatan").value = "";
+          document.getElementById("stl-pin-admin").value = "";
+          UI.toast("Pencairan dana berhasil dicatat.", "success");
+          App.syncData(false, true);
+        } catch (err) {
+          UI.toast(err.message, "error");
+        } finally {
+          UI.loading(false);
+        }
+      },
+
+      setRekapToday() {
+        const inp = document.getElementById("rekap-date-input");
+        if (inp) {
+          const now = new Date();
+          const yyyy = now.getFullYear();
+          const mm = String(now.getMonth() + 1).padStart(2, "0");
+          const dd = String(now.getDate()).padStart(2, "0");
+          inp.value = `${yyyy}-${mm}-${dd}`;
+        }
+        this.loadDailyReport();
+      },
+
+      async loadDailyReport() {
+        const date = document.getElementById("rekap-date-input")?.value || "";
+        UI.loading(true, "Memuat rekap harian...");
+        try {
+          const rep = await App.apiCall("GET_DAILY_REPORT", { date });
+          State.dailyReportData = rep;
+          document.getElementById("rekap-total-jajan").textContent = UI.fmtRp(rep.totalJajan);
+          document.getElementById("rekap-count-jajan").textContent = `${rep.countJajan} transaksi`;
+          document.getElementById("rekap-total-topup").textContent = UI.fmtRp(rep.totalTopup);
+          document.getElementById("rekap-count-topup").textContent = `${rep.countTopup} transaksi`;
+          document.getElementById("rekap-total-trx").textContent = (rep.countJajan || 0) + (rep.countTopup || 0);
+          document.getElementById("rekap-count-batal").textContent = rep.countBatal || 0;
+
+          const itemsBody = document.getElementById("rekap-items-body");
+          if (itemsBody) {
+            itemsBody.innerHTML = (rep.itemSummary || []).length === 0
+              ? `<tr><td colspan="2" class="py-4 text-center text-slate-400">Belum ada item terjual</td></tr>`
+              : rep.itemSummary.map(it => `
+                  <tr>
+                    <td class="py-2 px-2 font-semibold text-slate-800">${UI.esc(it.name)}</td>
+                    <td class="py-2 px-2 text-right font-extrabold text-emerald-700">${it.qty}x</td>
+                  </tr>
+                `).join("");
+          }
+
+          const trxBody = document.getElementById("rekap-trx-body");
+          if (trxBody) {
+            trxBody.innerHTML = (rep.transactions || []).length === 0
+              ? `<tr><td colspan="5" class="py-4 text-center text-slate-400">Tidak ada transaksi pada tanggal ini</td></tr>`
+              : rep.transactions.map(t => `
+                  <tr>
+                    <td class="py-2 px-2 text-[11px]">${t.Timestamp ? new Date(t.Timestamp).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "-"}</td>
+                    <td class="py-2 px-2 font-bold">${UI.esc(t.Nama_Santri)}</td>
+                    <td class="py-2 px-2">${UI.esc(t.Tipe)}</td>
+                    <td class="py-2 px-2">${UI.esc(t.Detail_Item)}</td>
+                    <td class="py-2 px-2 text-right font-extrabold">${UI.fmtRp(t.Nominal)}</td>
+                  </tr>
+                `).join("");
+          }
+        } catch (err) {
+          UI.toast(err.message, "error");
+        } finally {
+          UI.loading(false);
+        }
+      },
+
+      copyDailyReportWA() {
+        const rep = State.dailyReportData;
+        if (!rep) return UI.toast("Muat rekap harian terlebih dahulu.", "warning");
+        const itemLines = (rep.itemSummary || []).map(i => `- ${i.name}: ${i.qty}x`).join("\n") || "- Belum ada item";
+        const text = `*LAPORAN HARIAN ${State.namaKantin.toUpperCase()}*\nTanggal: ${rep.date}\n\n• Omzet Jajan: ${UI.fmtRp(rep.totalJajan)} (${rep.countJajan} trx)\n• Uang Masuk Top-Up: ${UI.fmtRp(rep.totalTopup)} (${rep.countTopup} trx)\n• Transaksi Batal: ${rep.countBatal}\n\n*Rekap Item Terjual:*\n${itemLines}`;
+        UI.copyFallback(text);
+      }
+    };
+
+    const Wali = {
+      async checkSaldo() {
+        const idSantri = (document.getElementById("wali-id")?.value || "").trim().toUpperCase();
+        const pin = (document.getElementById("wali-pin")?.value || "").trim();
+        if (!idSantri || !pin) {
+          return UI.toast("Masukkan ID Santri dan PIN.", "warning");
+        }
+        UI.loading(true, "Memeriksa saldo...");
+        try {
+          const data = await App.apiCall("PORTAL_WALI", { idSantri, pin });
+          const s = data.santri;
+          document.getElementById("wali-result-box")?.classList.remove("hidden");
+          document.getElementById("wali-res-id").textContent = s.ID_Santri;
+          document.getElementById("wali-res-kelas").textContent = `Kelas ${s.Kelas || "-"}`;
+          document.getElementById("wali-res-nama").textContent = s.Nama;
+          document.getElementById("wali-res-saldo").textContent = UI.fmtRp(s.Saldo);
+          document.getElementById("wali-res-today").textContent = UI.fmtRp(s.Terpakai_Hari_Ini);
+          document.getElementById("wali-res-limit").textContent = s.Limit_Harian > 0 ? UI.fmtRp(s.Limit_Harian) : "Tanpa Batas";
+
+          const listEl = document.getElementById("wali-trx-list");
+          if (listEl) {
+            listEl.innerHTML = (data.riwayat || []).length === 0
+              ? `<div class="py-4 text-center text-slate-400">Belum ada riwayat transaksi</div>`
+              : data.riwayat.map(t => `
+                  <div class="py-2.5 flex items-center justify-between gap-2">
+                    <div>
+                      <p class="font-bold text-slate-800">${UI.esc(t.Detail_Item)}</p>
+                      <span class="text-[10px] text-slate-400">${t.Timestamp ? new Date(t.Timestamp).toLocaleString("id-ID") : "-"}</span>
+                    </div>
+                    <span class="font-extrabold ${t.Tipe === "TOPUP" ? "text-blue-600" : t.Tipe === "BATAL" ? "text-slate-400 line-through" : "text-rose-600"}">
+                      ${t.Tipe === "TOPUP" ? "+" : "-"}${UI.fmtRp(t.Nominal)}
+                    </span>
+                  </div>
+                `).join("");
+          }
+        } catch (err) {
+          UI.toast(err.message, "error");
+        } finally {
+          UI.loading(false);
+        }
+      }
+    };
+
+    const Receipt = {
+      lastText: "",
+      show(info) {
+        document.getElementById("rcp-kantin").textContent = State.namaKantin;
+        document.getElementById("rcp-type").textContent = info.type;
+        document.getElementById("rcp-id").textContent = info.id;
+        document.getElementById("rcp-time").textContent = info.time;
+        document.getElementById("rcp-santri").textContent = info.santri;
+        document.getElementById("rcp-petugas").textContent = info.petugas;
+        document.getElementById("rcp-detail").textContent = info.detail;
+        document.getElementById("rcp-nominal").textContent = UI.fmtRp(info.nominal);
+        document.getElementById("rcp-saldo").textContent = UI.fmtRp(info.saldo);
+
+        this.lastText = `*${State.namaKantin.toUpperCase()}*\n${info.type}\nNo: ${info.id}\nWaktu: ${info.time}\nMurid: ${info.santri}\nRincian: ${info.detail}\nNominal: ${UI.fmtRp(info.nominal)}\nSisa Saldo: ${UI.fmtRp(info.saldo)}`;
+        document.getElementById("receipt-modal")?.classList.remove("hidden");
+      },
+      copyText() {
+        if (this.lastText) UI.copyFallback(this.lastText);
+      },
+      printReceipt() {
+        document.body.classList.add("print-mode-receipt");
+        window.print();
+        document.body.classList.remove("print-mode-receipt");
+      },
+      close() {
+        document.getElementById("receipt-modal")?.classList.add("hidden");
+      }
+    };
+
+    window.addEventListener("DOMContentLoaded", () => {
+      App.init();
+    });
+  </script>
+</body>
+</html>
