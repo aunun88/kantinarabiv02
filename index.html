@@ -79,14 +79,25 @@
   <div id="toast-container" class="fixed top-4 right-4 z-[70] flex flex-col gap-2 max-w-xs w-full pointer-events-none no-print"></div>
 
   <!-- LAYAR LOGIN AWAL SAAT MEMBUKA APLIKASI -->
-  <div id="app-login-gate" class="hidden fixed inset-0 z-[55] bg-slate-900/80 backdrop-blur-md flex items-center justify-center p-4 no-print">
+  <div id="app-login-gate" class="fixed inset-0 z-[55] bg-slate-900/95 backdrop-blur-md flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5">
       <div class="text-center space-y-2">
         <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white mx-auto flex items-center justify-center font-extrabold text-xl shadow-md">
           KA
         </div>
         <h2 id="login-kantin-title" class="font-extrabold text-lg text-slate-900">Kantin Arabi</h2>
-        <p class="text-xs text-slate-500">Masukkan PIN Petugas Kasir atau PIN Admin untuk membuka aplikasi.</p>
+        <p class="text-xs text-slate-500">Langkah 1: Login Petugas Kasir atau Admin untuk membuka sistem.</p>
+      </div>
+
+      <!-- Status Koneksi Backend di Layar Login -->
+      <div id="login-conn-box" class="rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="login-conn-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+          <span id="login-conn-text" class="text-[11px] font-bold text-slate-600 truncate">Memeriksa koneksi server...</span>
+        </div>
+        <button type="button" onclick="App.openSettingsModal()" class="shrink-0 text-[11px] font-extrabold text-blue-600 hover:underline">
+          Atur API
+        </button>
       </div>
 
       <div class="space-y-3">
@@ -109,13 +120,15 @@
         <button type="button" onclick="App.enterWaliGuestMode()" class="text-xs font-bold text-emerald-700 hover:underline">
           Portal Wali Murid →
         </button>
-        <button type="button" onclick="App.openSettingsModal()" title="Pengaturan Backend (Wajib PIN Admin)" class="btn-tactile flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-          <span>API</span>
+        <button type="button" onclick="App.testConnectionFromLogin()" class="btn-tactile flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold">
+          <span>Uji Koneksi</span>
         </button>
       </div>
     </div>
   </div>
+
+  <!-- WRAPPER UTAMA APLIKASI (TERSEMBUNYI SEBELUM LOGIN BERHASIL) -->
+  <div id="app-main-shell" class="hidden">
 
   <!-- HEADER UTAMA -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-2xs no-print">
@@ -851,6 +864,8 @@
     </button>
   </div>
 
+  </div><!-- PENUTUP #app-main-shell -->
+
   <!-- MOBILE CHECKOUT DRAWER -->
   <div id="mobile-checkout-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 flex items-end justify-center no-print">
     <div class="bg-white w-full rounded-t-3xl p-5 max-h-[88vh] overflow-y-auto space-y-4 shadow-2xl">
@@ -917,6 +932,9 @@
         <div class="space-y-2">
           <label class="text-xs font-bold text-slate-600">Web App URL (Berakhiran /exec)</label>
           <input type="url" id="api-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5 font-mono" />
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            Pastikan di Google Apps Script: <strong>Deploy &gt; Web app &gt; Execute as: Me &gt; Who has access: Anyone</strong>.
+          </p>
         </div>
         <div class="flex flex-wrap gap-2 pt-1">
           <button type="button" onclick="App.copyShareableUrl()" class="btn-tactile flex-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold py-2.5 px-3 rounded-xl text-xs">
@@ -1136,12 +1154,16 @@
       setConnStatus(status, text) {
         const dot = document.getElementById("conn-dot");
         const label = document.getElementById("conn-text");
-        if (!dot || !label) return;
-        dot.className = "w-2 h-2 rounded-full " + (
+        const loginDot = document.getElementById("login-conn-dot");
+        const loginLabel = document.getElementById("login-conn-text");
+        const dotClass = "w-2.5 h-2.5 rounded-full shrink-0 " + (
           status === "online" ? "bg-emerald-500" :
           status === "syncing" ? "bg-amber-400 animate-pulse" : "bg-rose-500"
         );
-        label.textContent = text;
+        if (dot) dot.className = dotClass;
+        if (label) label.textContent = text;
+        if (loginDot) loginDot.className = dotClass;
+        if (loginLabel) loginLabel.textContent = text;
       },
       copyFallback(text) {
         const ta = document.createElement("textarea");
@@ -1206,7 +1228,7 @@
           window.history.replaceState({}, document.title, window.location.pathname);
         }
 
-        State.apiUrl = localStorage.getItem("kantin_api_url") || DEFAULT_API_URL;
+        State.apiUrl = (localStorage.getItem("kantin_api_url") || DEFAULT_API_URL).trim();
         const inputEl = document.getElementById("api-url-input");
         if (inputEl) inputEl.value = State.apiUrl;
 
@@ -1220,28 +1242,52 @@
         Kasir.renderKatalog();
         Kasir.renderCart();
 
+        // Alur 1: Selalu mulai dari Gerbang Login terlebih dahulu
+        this.showAppLoginGate();
+
         if (!State.apiUrl) {
-          UI.setConnStatus("offline", "API Belum Diatur");
-          this.openSettingsModal();
+          UI.setConnStatus("offline", "API Belum Diatur — Klik Atur API");
           return;
         }
 
-        // Tampilkan layar login petugas saat membuka aplikasi
-        this.showAppLoginGate();
-        this.syncData(false);
+        this.testConnectionFromLogin(true);
         this.startLiveSync();
       },
 
       showAppLoginGate() {
         State.appAuthenticated = false;
+        const shell = document.getElementById("app-main-shell");
         const gate = document.getElementById("app-login-gate");
         const titleEl = document.getElementById("login-kantin-title");
+        if (shell) shell.classList.add("hidden");
         if (titleEl) titleEl.textContent = State.namaKantin || "Kantin Arabi";
         if (gate) gate.classList.remove("hidden");
         const pinEl = document.getElementById("app-login-pin");
         if (pinEl) {
           pinEl.value = "";
           setTimeout(() => pinEl.focus(), 100);
+        }
+      },
+
+      async testConnectionFromLogin(silent = false) {
+        if (!State.apiUrl) {
+          UI.setConnStatus("offline", "URL API Belum Diatur");
+          if (!silent) this.openSettingsModal();
+          return;
+        }
+        UI.setConnStatus("syncing", "Menghubungkan ke server...");
+        try {
+          const pingRes = await this.apiCall("PING");
+          if (pingRes && pingRes.namaKantin) {
+            State.namaKantin = pingRes.namaKantin;
+            const titleEl = document.getElementById("login-kantin-title");
+            if (titleEl) titleEl.textContent = State.namaKantin;
+          }
+          UI.setConnStatus("online", "Server Terhubung • Siap Login");
+          if (!silent) UI.toast("Koneksi ke Google Sheets berhasil!", "success");
+        } catch (err) {
+          UI.setConnStatus("offline", "Gagal Terhubung — Cek URL API");
+          if (!silent) UI.toast(err.message, "error");
         }
       },
 
@@ -1253,7 +1299,7 @@
           return UI.toast("Atur URL Backend Apps Script terlebih dahulu!", "error");
         }
 
-        UI.loading(true, "Memverifikasi akses...");
+        UI.loading(true, "Memverifikasi PIN & memuat kasir...");
         try {
           let verifiedRole = "";
           if (preferredRole === "ADMIN") {
@@ -1269,19 +1315,24 @@
               verifiedRole = "ADMIN";
             }
           } else {
-            // Tekan Enter tanpa klik tombol spesifik: cek Admin dulu, lalu Kasir
+            // Tekan Enter tanpa klik tombol spesifik: cek Kasir dulu, lalu Admin
             try {
-              await this.apiCall("VERIFY_ROLE_PIN", { role: "ADMIN", pin });
-              verifiedRole = "ADMIN";
-            } catch (eAdmin) {
               await this.apiCall("VERIFY_ROLE_PIN", { role: "KASIR", pin });
               verifiedRole = "KASIR";
+            } catch (eKasir) {
+              await this.apiCall("VERIFY_ROLE_PIN", { role: "ADMIN", pin });
+              verifiedRole = "ADMIN";
             }
           }
 
+          // Sinkronkan data murid & produk agar halaman utama langsung siap dipakai
+          await this.syncData(false, true);
+
+          // Alur 2: Buka halaman utama aplikasi setelah login berhasil
           State.appAuthenticated = true;
           State.appRole = verifiedRole;
           document.getElementById("app-login-gate").classList.add("hidden");
+          document.getElementById("app-main-shell").classList.remove("hidden");
           document.getElementById("app-login-pin").value = "";
 
           if (verifiedRole === "ADMIN") {
@@ -1290,14 +1341,14 @@
             document.getElementById("bendahara-lock").classList.add("hidden");
             document.getElementById("bendahara-content").classList.remove("hidden");
             Bendahara.refreshAllViews();
-            this.switchTab(preferredRole === "KASIR" ? "kasir" : "bendahara");
+            this.switchTab(preferredRole === "ADMIN" ? "bendahara" : "kasir");
           } else {
             this.switchTab("kasir");
           }
 
-          UI.toast(`Selamat datang (${verifiedRole})!`, "success");
+          UI.toast(`Login berhasil! Selamat bertugas (${verifiedRole})`, "success");
         } catch (err) {
-          UI.toast(err.message || "PIN tidak valid!", "error");
+          UI.toast(err.message || "Gagal terhubung atau PIN salah!", "error");
         } finally {
           UI.loading(false);
         }
@@ -1307,6 +1358,7 @@
         State.appAuthenticated = true;
         State.appRole = "WALI";
         document.getElementById("app-login-gate").classList.add("hidden");
+        document.getElementById("app-main-shell").classList.remove("hidden");
         this.switchTab("wali");
       },
 
@@ -1316,20 +1368,20 @@
         State.appRole = "";
         State.settingsUnlocked = false;
         this.showAppLoginGate();
-        UI.toast("Sesi aplikasi dikunci", "info");
+        UI.toast("Sesi dikunci, kembali ke layar login", "info");
       },
 
       startLiveSync() {
         if (State.liveTimer) clearInterval(State.liveTimer);
         State.liveTimer = setInterval(() => {
           const isTypingPin = ["kasir-pin-desktop", "kasir-pin-mobile", "admin-pin-input", "app-login-pin", "settings-admin-pin-input"].includes(document.activeElement?.id);
-          if (!document.hidden && !State.isScanning && !State.isSyncing && !isTypingPin && State.apiUrl) {
+          if (State.appAuthenticated && !document.hidden && !State.isScanning && !State.isSyncing && !isTypingPin && State.apiUrl) {
             this.syncData(false, true);
           }
         }, 10000);
 
         document.addEventListener("visibilitychange", () => {
-          if (!document.hidden && State.apiUrl && !State.isSyncing) {
+          if (State.appAuthenticated && !document.hidden && State.apiUrl && !State.isSyncing) {
             this.syncData(false, true);
           }
         });
@@ -1337,150 +1389,57 @@
 
       async apiCall(action, payload = {}) {
         if (!State.apiUrl) throw new Error("URL Web App Apps Script belum diatur.");
+        const cleanUrl = State.apiUrl.trim();
+        if (!cleanUrl.includes("/exec")) {
+          throw new Error("URL salah: Pastikan menggunakan URL Deployment yang berakhiran /exec (bukan /dev atau link editor).");
+        }
+
+        const fetchWithTimeout = async (url, options, timeoutMs = 15000) => {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), timeoutMs);
+          try {
+            return await fetch(url, { ...options, signal: controller.signal });
+          } finally {
+            clearTimeout(timer);
+          }
+        };
 
         try {
-          const res = await fetch(State.apiUrl, {
+          const res = await fetchWithTimeout(cleanUrl, {
             method: "POST",
             redirect: "follow",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify({ action, payload })
           });
           const text = await res.text();
-          const json = JSON.parse(text);
+          let json;
+          try {
+            json = JSON.parse(text);
+          } catch (e) {
+            throw new Error("Server mengembalikan halaman HTML, bukan JSON.");
+          }
           if (!json.success) throw new Error(json.message || "Terjadi kesalahan pada server.");
           return json.data;
         } catch (postErr) {
-          const queryUrl = `${State.apiUrl}${State.apiUrl.includes("?") ? "&" : "?"}action=${encodeURIComponent(action)}&payload=${encodeURIComponent(JSON.stringify(payload))}`;
-          const resGet = await fetch(queryUrl, { method: "GET", redirect: "follow" });
-          const textGet = await resGet.text();
-          let jsonGet;
+          // Jangan fallback jika error berasal dari PIN salah / validasi bisnis
+          if (postErr.message && (postErr.message.includes("PIN ") || postErr.message.includes("Saldo") || postErr.message.includes("tidak ditemukan"))) {
+            throw postErr;
+          }
           try {
-            jsonGet = JSON.parse(textGet);
-          } catch (e) {
-            throw new Error("Respons server tidak valid. Pastikan akses Web App Apps Script diset ke 'Anyone'.");
-          }
-          if (!jsonGet.success) throw new Error(jsonGet.message || "Terjadi kesalahan pada server.");
-          return jsonGet.data;
-        }
-      },
-
-      async syncData(showToast = false, silent = false) {
-        if (!State.apiUrl || State.isSyncing) return;
-        State.isSyncing = true;
-        if (!silent) UI.setConnStatus("syncing", "Menyinkronkan...");
-
-        try {
-          const data = await this.apiCall("GET_INIT_DATA");
-          this.applyInitData(data);
-          localStorage.setItem("kantin_cache_data", JSON.stringify(data));
-          UI.setConnStatus("online", "Live • Terhubung");
-          if (showToast) UI.toast("Data berhasil disinkronkan!", "success");
-        } catch (err) {
-          UI.setConnStatus("offline", "Gagal Terhubung");
-          if (!silent) UI.toast(err.message, "error");
-        } finally {
-          State.isSyncing = false;
-        }
-      },
-
-      applyInitData(data) {
-        if (!data) return;
-        State.namaKantin = data.namaKantin || "Kantin Arabi";
-        State.users = (data.users || []).slice().sort((a, b) => {
-          const kelasCompare = String(a.Kelas || "").localeCompare(String(b.Kelas || ""), "id", { numeric: true, sensitivity: "base" });
-          if (kelasCompare !== 0) return kelasCompare;
-          return String(a.Nama || "").localeCompare(String(b.Nama || ""), "id", { sensitivity: "base" });
-        });
-        State.products = data.products || [];
-        State.recentTrx = data.recentTrx || [];
-        State.totalTrxCount = Number(data.totalTrxCount || State.recentTrx.length);
-        State.recentSettlements = data.recentSettlements || [];
-        State.summary = data.summary || {};
-
-        document.getElementById("header-kantin-name").textContent = State.namaKantin;
-        const loginTitleEl = document.getElementById("login-kantin-title");
-        if (loginTitleEl) loginTitleEl.textContent = State.namaKantin;
-
-        if (State.selectedSantri) {
-          const updated = State.users.find(u => u.ID_Santri === State.selectedSantri.ID_Santri);
-          if (updated) {
-            State.selectedSantri = updated;
-            Kasir.renderSelectedSantri();
+            const queryUrl = `${cleanUrl}${cleanUrl.includes("?") ? "&" : "?"}action=${encodeURIComponent(action)}&payload=${encodeURIComponent(JSON.stringify(payload))}`;
+            const resGet = await fetchWithTimeout(queryUrl, { method: "GET", redirect: "follow" });
+            const textGet = await resGet.text();
+            const jsonGet = JSON.parse(textGet);
+            if (!jsonGet.success) throw new Error(jsonGet.message || "Terjadi kesalahan pada server.");
+            return jsonGet.data;
+          } catch (getErr) {
+            if (getErr.message && (getErr.message.includes("PIN ") || getErr.message.includes("Saldo"))) {
+              throw getErr;
+            }
+            throw new Error("Gagal terhubung ke Google Sheets. Pastikan Web App di-deploy dengan akses 'Anyone' dan internet stabil.");
           }
         }
-
-        Kasir.populateSantriSelect();
-        Kasir.renderKatalog();
-        Bendahara.refreshAllViews();
       },
-
-      switchTab(tab) {
-        State.activeTab = tab;
-        ["kasir", "bendahara", "wali"].forEach(t => {
-          document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
-          const btnDesk = document.getElementById(`nav-${t}-desktop`);
-          const btnMob = document.getElementById(`nav-${t}-mobile`);
-          if (btnDesk) {
-            btnDesk.className = t === tab
-              ? "btn-tactile flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white shadow-xs"
-              : "btn-tactile flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900";
-          }
-          if (btnMob) {
-            btnMob.className = t === tab
-              ? "btn-tactile flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white shadow-xs"
-              : "btn-tactile flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-bold transition-all bg-slate-100 text-slate-600";
-          }
-        });
-        document.getElementById("mobile-cart-bar").classList.toggle("hidden", tab !== "kasir");
-        if (tab !== "kasir") Kasir.stopScanner();
-        if (tab !== "bendahara") Bendahara.stopTopupScanner();
-      },
-
-      openSettingsModal() {
-        document.getElementById("api-url-input").value = State.apiUrl || "";
-        const pinGate = document.getElementById("settings-pin-gate");
-        const formBody = document.getElementById("settings-form-body");
-        const pinInput = document.getElementById("settings-admin-pin-input");
-
-        // Jika API belum pernah diatur sama sekali (setup perdana) atau Admin sudah terverifikasi, langsung buka form
-        if (!State.apiUrl || State.adminUnlocked || State.settingsUnlocked) {
-          pinGate.classList.add("hidden");
-          formBody.classList.remove("hidden");
-        } else {
-          pinGate.classList.remove("hidden");
-          formBody.classList.add("hidden");
-          if (pinInput) {
-            pinInput.value = "";
-            setTimeout(() => pinInput.focus(), 100);
-          }
-        }
-        document.getElementById("settings-modal").classList.remove("hidden");
-      },
-
-      async unlockSettingsModal() {
-        const pin = (document.getElementById("settings-admin-pin-input")?.value || "").trim();
-        if (!pin) return UI.toast("Masukkan PIN Admin terlebih dahulu!", "error");
-
-        UI.loading(true, "Memverifikasi PIN Admin...");
-        try {
-          await this.apiCall("VERIFY_ROLE_PIN", { role: "ADMIN", pin });
-          State.settingsUnlocked = true;
-          document.getElementById("settings-admin-pin-input").value = "";
-          document.getElementById("settings-pin-gate").classList.add("hidden");
-          document.getElementById("settings-form-body").classList.remove("hidden");
-          UI.toast("Pengaturan Backend terbuka", "success");
-        } catch (err) {
-          UI.toast(err.message || "PIN Admin salah!", "error");
-        } finally {
-          UI.loading(false);
-        }
-      },
-
-      closeSettingsModal() {
-        State.settingsUnlocked = false;
-        document.getElementById("settings-modal").classList.add("hidden");
-      },
-
       saveApiUrl() {
         const val = document.getElementById("api-url-input").value.trim();
         if (!val || !val.startsWith("http")) {
@@ -1489,475 +1448,13 @@
         State.apiUrl = val;
         localStorage.setItem("kantin_api_url", val);
         this.closeSettingsModal();
-        this.syncData(true);
-        this.startLiveSync();
         if (!State.appAuthenticated) {
           this.showAppLoginGate();
-        }
-      },
-
-      copyShareableUrl() {
-        const val = (document.getElementById("api-url-input")?.value || State.apiUrl || "").trim();
-        if (!val || !val.startsWith("http")) {
-          return UI.toast("Masukkan atau simpan URL Apps Script terlebih dahulu!", "error");
-        }
-        const shareUrl = `${window.location.origin}${window.location.pathname}?api=${encodeURIComponent(val)}`;
-        UI.copyFallback(shareUrl);
-        UI.toast("Link siap pakai berhasil disalin!", "success");
-      }
-    };
-
-    const Kasir = {
-      populateSantriSelect() {
-        const sel = document.getElementById("kasir-santri-select");
-        if (!sel) return;
-        const prev = State.selectedSantri ? State.selectedSantri.ID_Santri : sel.value;
-        sel.innerHTML = `<option value="">-- Pilih dari Daftar Murid --</option>` +
-          State.users
-            .filter(u => String(u.Status || "AKTIF").toUpperCase() === "AKTIF")
-            .map(u => `<option value="${u.ID_Santri}">${u.Kelas ? `[${u.Kelas}] ` : ""}${u.Nama} (${u.ID_Santri})</option>`)
-            .join("");
-        if (prev) sel.value = prev;
-      },
-
-      handleSearchInput(query) {
-        const dropdown = document.getElementById("kasir-search-dropdown");
-        if (!dropdown) return;
-        const q = String(query || "").trim().toLowerCase();
-        if (!q) {
-          dropdown.classList.add("hidden");
-          dropdown.innerHTML = "";
-          return;
-        }
-        const exactMatch = State.users.find(u => u.ID_Santri.toLowerCase() === q);
-        if (exactMatch && q.length >= 3) {
-          this.selectSantriById(exactMatch.ID_Santri);
-          dropdown.classList.add("hidden");
-          return;
-        }
-        const matches = State.users.filter(u =>
-          u.ID_Santri.toLowerCase().includes(q) ||
-          u.Nama.toLowerCase().includes(q) ||
-          String(u.Kelas || "").toLowerCase().includes(q)
-        ).slice(0, 8);
-
-        if (matches.length === 0) {
-          dropdown.innerHTML = `<div class="px-3 py-2.5 text-xs text-slate-400">Murid tidak ditemukan</div>`;
+          this.testConnectionFromLogin(false);
         } else {
-          dropdown.innerHTML = matches.map(u => `
-            <button type="button" onclick="Kasir.selectSantriById('${u.ID_Santri}')" class="w-full text-left px-3 py-2 hover:bg-emerald-50 border-b border-slate-100 last:border-none flex items-center justify-between gap-2">
-              <div>
-                <p class="text-xs font-bold text-slate-800">${u.Nama}</p>
-                <p class="text-[10px] text-slate-500">${u.ID_Santri} • Kelas ${u.Kelas || "-"}</p>
-              </div>
-              <span class="text-xs font-extrabold text-emerald-700">${Format.rp(u.Saldo)}</span>
-            </button>
-          `).join("");
+          this.syncData(true);
         }
-        dropdown.classList.remove("hidden");
-      },
-
-      selectSantriById(rawId) {
-        const cleanId = String(rawId || "").trim().toUpperCase();
-        const dropdown = document.getElementById("kasir-search-dropdown");
-        if (dropdown) dropdown.classList.add("hidden");
-
-        if (!cleanId) {
-          this.clearSantri();
-          return;
-        }
-        const found = State.users.find(u => u.ID_Santri.toUpperCase() === cleanId);
-        if (!found) {
-          return UI.toast(`Murid dengan ID "${cleanId}" tidak ditemukan!`, "error");
-        }
-        if (String(found.Status || "AKTIF").toUpperCase() !== "AKTIF") {
-          return UI.toast(`Kartu ${found.Nama} sedang diblokir / nonaktif!`, "error");
-        }
-
-        State.selectedSantri = found;
-        const inputEl = document.getElementById("kasir-santri-input");
-        const selectEl = document.getElementById("kasir-santri-select");
-        if (inputEl) inputEl.value = found.ID_Santri;
-        if (selectEl) selectEl.value = found.ID_Santri;
-        this.renderSelectedSantri();
-      },
-
-      renderSelectedSantri() {
-        const s = State.selectedSantri;
-        const card = document.getElementById("selected-santri-card");
-        const deskName = document.getElementById("chk-santri-name-desktop");
-        const deskSaldo = document.getElementById("chk-santri-saldo-desktop");
-        const deskBanner = document.getElementById("checkout-santri-banner-desktop");
-        const mobName = document.getElementById("chk-santri-name-mobile");
-        const mobSaldo = document.getElementById("chk-santri-saldo-mobile");
-
-        if (!s) {
-          if (card) card.classList.add("hidden");
-          if (deskName) deskName.textContent = "Belum ada murid dipilih";
-          if (deskSaldo) deskSaldo.textContent = "-";
-          if (deskBanner) deskBanner.className = "rounded-2xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 flex items-center justify-between gap-2";
-          if (mobName) mobName.textContent = "Belum ada murid dipilih";
-          if (mobSaldo) mobSaldo.textContent = "Rp 0";
-          return;
-        }
-
-        if (card) card.classList.remove("hidden");
-        document.getElementById("sc-id").textContent = s.ID_Santri;
-        document.getElementById("sc-kelas").textContent = `Kelas ${s.Kelas || "-"}`;
-        document.getElementById("sc-nama").textContent = s.Nama;
-        document.getElementById("sc-limit").textContent = s.Limit_Harian > 0
-          ? `Limit Harian: ${Format.rp(s.Limit_Harian)}`
-          : "Limit Harian: Tanpa Batas";
-        document.getElementById("sc-saldo").textContent = Format.rp(s.Saldo);
-
-        if (deskName) deskName.textContent = `${s.Nama} (${s.ID_Santri} • ${s.Kelas || "-"})`;
-        if (deskSaldo) deskSaldo.textContent = Format.rp(s.Saldo);
-        if (deskBanner) deskBanner.className = "rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 flex items-center justify-between gap-2";
-        if (mobName) mobName.textContent = `${s.Nama} (${s.ID_Santri} • ${s.Kelas || "-"})`;
-        if (mobSaldo) mobSaldo.textContent = Format.rp(s.Saldo);
-      },
-
-      clearSantri() {
-        State.selectedSantri = null;
-        const inputEl = document.getElementById("kasir-santri-input");
-        const selectEl = document.getElementById("kasir-santri-select");
-        if (inputEl) inputEl.value = "";
-        if (selectEl) selectEl.value = "";
-        this.renderSelectedSantri();
-      },
-
-      async toggleScanner() {
-        if (State.qrScanner) {
-          await this.stopScanner();
-        } else {
-          await this.startScanner();
-        }
-      },
-
-      async startScanner() {
-        const wrapper = document.getElementById("qr-reader-wrapper");
-        wrapper.classList.remove("hidden");
-        document.getElementById("scan-btn-label").textContent = "Tutup Kamera";
-        State.isScanning = true;
-
-        try {
-          State.qrScanner = new Html5Qrcode("qr-reader");
-          await State.qrScanner.start(
-            { facingMode: "environment" },
-            { fps: 10, qrbox: { width: 220, height: 220 } },
-            (decodedText) => {
-              Sound.playScanBeep();
-              this.selectSantriById(decodedText);
-              UI.toast(`Kartu ${decodedText} terbaca!`, "success");
-              this.stopScanner();
-            }
-          );
-        } catch (err) {
-          UI.toast("Gagal mengakses kamera. Pastikan izin kamera aktif.", "error");
-          this.stopScanner();
-        }
-      },
-
-      async stopScanner() {
-        State.isScanning = false;
-        document.getElementById("qr-reader-wrapper").classList.add("hidden");
-        document.getElementById("scan-btn-label").textContent = "Scan QR Kartu";
-        if (State.qrScanner) {
-          try {
-            await State.qrScanner.stop();
-            State.qrScanner.clear();
-          } catch (e) {}
-          State.qrScanner = null;
-        }
-      },
-
-      switchInputMode(mode) {
-        const isKatalog = mode === "katalog";
-        document.getElementById("kasir-mode-katalog").classList.toggle("hidden", !isKatalog);
-        document.getElementById("kasir-mode-manual").classList.toggle("hidden", isKatalog);
-        document.getElementById("mode-btn-katalog").className = isKatalog
-          ? "btn-tactile px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-2xs"
-          : "btn-tactile px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900";
-        document.getElementById("mode-btn-manual").className = !isKatalog
-          ? "btn-tactile px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-2xs"
-          : "btn-tactile px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900";
-      },
-
-      renderKatalog() {
-        const grid = document.getElementById("katalog-grid");
-        if (!grid) return;
-        const q = (document.getElementById("katalog-search")?.value || "").toLowerCase();
-        const filtered = State.products.filter(p => p.Nama_Item.toLowerCase().includes(q));
-
-        if (filtered.length === 0) {
-          grid.innerHTML = `<div class="col-span-full text-center py-6 text-xs text-slate-400">Menu tidak ditemukan</div>`;
-          return;
-        }
-
-        grid.innerHTML = filtered.map(p => {
-          const outOfStock = Number(p.Stok) <= 0;
-          return `
-            <button type="button" ${outOfStock ? "disabled" : `onclick="Kasir.addMenuToCart('${p.ID_Produk}')"`}
-              class="btn-tactile text-left p-3 rounded-2xl border transition-all flex flex-col justify-between ${
-                outOfStock
-                  ? "bg-slate-100 border-slate-200 opacity-55 cursor-not-allowed"
-                  : "bg-white hover:bg-emerald-50/70 border-slate-200 hover:border-emerald-300 shadow-2xs"
-              }">
-              <div>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${outOfStock ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-600"}">
-                  ${outOfStock ? "HABIS" : `Stok: ${p.Stok}`}
-                </span>
-                <p class="font-bold text-xs text-slate-800 mt-1.5 line-clamp-2">${p.Nama_Item}</p>
-              </div>
-              <p class="font-extrabold text-xs sm:text-sm text-emerald-700 mt-2">${Format.rp(p.Harga)}</p>
-            </button>
-          `;
-        }).join("");
-      },
-
-      addMenuToCart(prodId) {
-        const prod = State.products.find(p => p.ID_Produk === prodId);
-        if (!prod || prod.Stok <= 0) return;
-
-        const existing = State.cart.find(c => !c.isManual && c.id === prodId);
-        if (existing) {
-          if (existing.qty >= prod.Stok) {
-            return UI.toast(`Stok ${prod.Nama_Item} hanya tersisa ${prod.Stok}!`, "error");
-          }
-          existing.qty += 1;
-        } else {
-          State.cart.push({
-            id: prod.ID_Produk,
-            name: prod.Nama_Item,
-            price: Number(prod.Harga),
-            qty: 1,
-            isManual: false
-          });
-        }
-        this.renderCart();
-      },
-
-      addQuickNominal(amount) {
-        const input = document.getElementById("manual-nominal-input");
-        const current = Number(input.value) || 0;
-        input.value = current + amount;
-      },
-
-      resetManualNominal() {
-        document.getElementById("manual-nominal-input").value = "";
-        document.getElementById("manual-note-input").value = "";
-      },
-
-      addManualToCart() {
-        const input = document.getElementById("manual-nominal-input");
-        const noteInput = document.getElementById("manual-note-input");
-        const nominal = Number(input.value) || 0;
-        if (nominal <= 0) {
-          return UI.toast("Masukkan nominal belanja terlebih dahulu!", "error");
-        }
-        const note = noteInput.value.trim() || "Jajan Kantin";
-        State.cart.push({
-          id: "MAN-" + Date.now(),
-          name: note,
-          price: nominal,
-          qty: 1,
-          isManual: true
-        });
-        input.value = "";
-        noteInput.value = "";
-        this.renderCart();
-        UI.toast("Nominal ditambahkan ke keranjang", "success");
-      },
-
-      updateCartQty(idx, delta) {
-        const item = State.cart[idx];
-        if (!item) return;
-        if (!item.isManual && delta > 0) {
-          const prod = State.products.find(p => p.ID_Produk === item.id);
-          if (prod && item.qty + delta > prod.Stok) {
-            return UI.toast(`Stok maksimal ${prod.Stok}`, "error");
-          }
-        }
-        item.qty += delta;
-        if (item.qty <= 0) State.cart.splice(idx, 1);
-        this.renderCart();
-      },
-
-      clearCart() {
-        State.cart = [];
-        this.renderCart();
-      },
-
-      renderCart() {
-        const total = State.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-        const totalQty = State.cart.reduce((sum, item) => sum + item.qty, 0);
-
-        const html = State.cart.length === 0
-          ? `<p class="text-xs text-slate-400 text-center py-4 bg-slate-50/70 rounded-xl border border-dashed border-slate-200">Keranjang masih kosong</p>`
-          : State.cart.map((item, idx) => `
-              <div class="flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/80 px-3 py-2 rounded-xl">
-                <div class="min-w-0 flex-1">
-                  <p class="font-bold text-slate-800 text-xs truncate">${item.name}</p>
-                  <p class="text-[11px] text-slate-500">${Format.rp(item.price)} × ${item.qty}</p>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onclick="Kasir.updateCartQty(${idx}, -1)" class="btn-tactile w-7 h-7 rounded-lg bg-white border border-slate-200 shadow-2xs font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200">-</button>
-                  <span class="w-5 text-center text-xs font-extrabold text-slate-800">${item.qty}</span>
-                  <button type="button" onclick="Kasir.updateCartQty(${idx}, 1)" class="btn-tactile w-7 h-7 rounded-lg bg-white border border-slate-200 shadow-2xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-600 hover:border-emerald-200">+</button>
-                </div>
-              </div>
-            `).join("");
-
-        const boxDesktop = document.getElementById("cart-items-box-desktop");
-        const boxMobile = document.getElementById("cart-items-box-mobile");
-        if (boxDesktop) boxDesktop.innerHTML = html;
-        if (boxMobile) boxMobile.innerHTML = html;
-
-        const totDesktop = document.getElementById("kasir-total-desktop");
-        const totMobile = document.getElementById("kasir-total-mobile");
-        const totBar = document.getElementById("mobile-total-display");
-        const cntBar = document.getElementById("mobile-cart-count");
-
-        if (totDesktop) totDesktop.textContent = Format.rp(total);
-        if (totMobile) totMobile.textContent = Format.rp(total);
-        if (totBar) totBar.textContent = Format.rp(total);
-        if (cntBar) cntBar.textContent = totalQty;
-      },
-
-      openMobileCheckout() {
-        if (!State.selectedSantri) {
-          return UI.toast("Pilih atau scan kartu murid terlebih dahulu!", "error");
-        }
-        if (State.cart.length === 0) {
-          return UI.toast("Keranjang belanja masih kosong!", "error");
-        }
-        this.renderSelectedSantri();
-        document.getElementById("mobile-checkout-modal").classList.remove("hidden");
-      },
-
-      closeMobileCheckout() {
-        document.getElementById("mobile-checkout-modal").classList.add("hidden");
-      },
-
-      async submitCheckout(mode) {
-        if (!State.selectedSantri) {
-          return UI.toast("Pilih atau scan kartu murid terlebih dahulu!", "error");
-        }
-        if (State.cart.length === 0) {
-          return UI.toast("Keranjang belanja masih kosong!", "error");
-        }
-        const pinInput = document.getElementById(mode === "mobile" ? "kasir-pin-mobile" : "kasir-pin-desktop");
-        const petugasInput = document.getElementById(mode === "mobile" ? "kasir-petugas-mobile" : "kasir-petugas-desktop");
-        const pin = (pinInput?.value || "").trim();
-
-        if (!pin) {
-          pinInput?.focus();
-          return UI.toast("Masukkan PIN kartu murid!", "error");
-        }
-
-        const total = State.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-        if (total <= 0) {
-          return UI.toast("Total pembayaran harus lebih dari Rp 0", "error");
-        }
-
-        const menuItems = State.cart.filter(c => !c.isManual).map(c => ({ id: c.id, qty: c.qty }));
-        const detailText = State.cart.map(c => `${c.name} (${c.qty}x)`).join(", ");
-        const petugas = (petugasInput?.value || "").trim() || "Kasir";
-
-        UI.loading(true, "Memproses pembayaran...");
-        try {
-          const res = await App.apiCall("PROCESS_JAJAN", {
-            idSantri: State.selectedSantri.ID_Santri,
-            pin,
-            nominal: total,
-            items: menuItems,
-            detailText,
-            petugas
-          });
-
-          Sound.playSuccessChime();
-          if (pinInput) pinInput.value = "";
-          this.closeMobileCheckout();
-          this.clearCart();
-          this.clearSantri();
-
-          Receipt.show({
-            type: "JAJAN",
-            idTrx: res.idTrx,
-            timestamp: res.timestamp,
-            idSantri: res.idSantri,
-            nama: res.nama,
-            petugas: res.petugas,
-            detailItem: res.detailItem,
-            nominal: res.nominal,
-            saldoAkhir: res.sisaSaldo
-          });
-
-          await App.syncData(false, true);
-        } catch (err) {
-          UI.toast(err.message, "error");
-        } finally {
-          UI.loading(false);
-        }
-      }
-    };
-
-    const Bendahara = {
-      async unlock() {
-        const pin = document.getElementById("admin-pin-input").value.trim();
-        if (!pin) return UI.toast("Masukkan PIN Admin!", "error");
-
-        UI.loading(true, "Memverifikasi PIN...");
-        try {
-          await App.apiCall("VERIFY_ROLE_PIN", { role: "ADMIN", pin });
-          State.adminUnlocked = true;
-          State.adminPin = pin;
-          document.getElementById("admin-pin-input").value = "";
-          document.getElementById("bendahara-lock").classList.add("hidden");
-          document.getElementById("bendahara-content").classList.remove("hidden");
-          this.refreshAllViews();
-          UI.toast("Akses Admin terbuka", "success");
-        } catch (err) {
-          UI.toast(err.message, "error");
-        } finally {
-          UI.loading(false);
-        }
-      },
-
-      lock() {
-        State.adminUnlocked = false;
-        this.stopTopupScanner();
-        document.getElementById("bendahara-content").classList.add("hidden");
-        document.getElementById("bendahara-lock").classList.remove("hidden");
-      },
-
-      switchSubTab(sub) {
-        this.stopTopupScanner();
-        ["topup", "murid", "menu", "mutasi", "settle", "rekap"].forEach(s => {
-          document.getElementById(`subtab-${s}`).classList.toggle("hidden", s !== sub);
-          const btn = document.getElementById(`subtab-btn-${s}`);
-          btn.className = s === sub
-            ? "btn-tactile shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-xs"
-            : "btn-tactile shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200";
-        });
-        if (sub === "rekap") {
-          const dateInput = document.getElementById("rekap-date-input");
-          if (dateInput && !dateInput.value) {
-            this.setRekapToday();
-          } else {
-            this.loadDailyReport();
-          }
-        }
-      },
-
-      setRekapToday() {
-        const now = new Date();
-        const yyyy = now.getFullYear();
-        const mm = String(now.getMonth() + 1).padStart(2, "0");
-        const dd = String(now.getDate()).padStart(2, "0");
-        const dateInput = document.getElementById("rekap-date-input");
-        if (dateInput) dateInput.value = `${yyyy}-${mm}-${dd}`;
-        this.loadDailyReport();
+        this.startLiveSync();
       },
 
       async loadDailyReport() {
