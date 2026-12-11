@@ -355,6 +355,9 @@
             <button type="button" onclick="Bendahara.lock()" class="btn-tactile px-3 py-2 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs border border-rose-200">
               Kunci
             </button>
+          </div>
+        </div>
+
         <!-- SUB-NAVIGASI ADMIN (6 TAB TERPISAH) -->
         <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
           <button type="button" onclick="Bendahara.switchSubTab('topup')" id="subtab-btn-topup" class="btn-tactile shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-xs">
@@ -707,6 +710,65 @@
       </div>
     </section>
 
+    <!-- ===================================================================== -->
+    <!-- TAB 3: PORTAL WALI MURID                                              -->
+    <!-- ===================================================================== -->
+    <section id="view-wali" class="hidden max-w-md mx-auto space-y-5">
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="text-center">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 mx-auto flex items-center justify-center mb-2">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+          </div>
+          <h2 class="font-extrabold text-lg text-slate-900">Portal Wali Murid</h2>
+          <p class="text-xs text-slate-500 mt-1">Cek sisa saldo dan riwayat jajan ananda secara langsung.</p>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="text-xs font-bold text-slate-600 block mb-1">ID / NIS Murid</label>
+            <input type="text" id="wali-id" placeholder="Contoh: S001" class="w-full text-sm font-bold uppercase border border-slate-300 rounded-xl px-3.5 py-2.5 outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-600 block mb-1">PIN Kartu Murid</label>
+            <input type="password" inputmode="numeric" maxlength="6" id="wali-pin" onkeyup="if(event.key==='Enter') Wali.checkSaldo()" placeholder="••••" class="w-full text-center tracking-widest text-base font-extrabold border border-slate-300 rounded-xl px-3.5 py-2.5 outline-none focus:border-emerald-500" />
+          </div>
+          <button type="button" onclick="Wali.checkSaldo()" class="btn-tactile w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-xl text-sm shadow-sm">
+            Cek Saldo & Riwayat
+          </button>
+        </div>
+      </div>
+
+      <!-- HASIL CEK SALDO WALI -->
+      <div id="wali-result-box" class="hidden space-y-4">
+        <div class="bg-gradient-to-br from-emerald-700 to-teal-800 text-white rounded-3xl p-5 shadow-md space-y-3">
+          <div class="flex items-center justify-between">
+            <span id="wali-res-id" class="text-xs font-extrabold bg-white/20 px-2.5 py-1 rounded-lg">S001</span>
+            <span id="wali-res-kelas" class="text-xs font-semibold text-emerald-100">Kelas 7A</span>
+          </div>
+          <div>
+            <h3 id="wali-res-nama" class="font-extrabold text-lg">Nama Murid</h3>
+            <p class="text-[11px] text-emerald-200 mt-1">Sisa Saldo Saat Ini</p>
+            <p id="wali-res-saldo" class="font-extrabold text-2xl mt-0.5">Rp 0</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/15 text-xs">
+            <div>
+              <span class="text-[10px] text-emerald-200 block">Terpakai Hari Ini</span>
+              <span id="wali-res-today" class="font-bold">Rp 0</span>
+            </div>
+            <div>
+              <span class="text-[10px] text-emerald-200 block">Batas Harian</span>
+              <span id="wali-res-limit" class="font-bold">Rp 0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <h4 class="font-extrabold text-xs text-slate-700 uppercase tracking-wider mb-2">20 Riwayat Transaksi Terakhir</h4>
+          <div id="wali-trx-list" class="divide-y divide-slate-100 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- MOBILE FLOATING CART BAR (KASIR) -->
@@ -1043,7 +1105,6 @@
 
     const App = {
       init() {
-        // Cek parameter ?api= di URL agar link siap pakai otomatis menyimpan API
         const params = new URLSearchParams(window.location.search);
         const urlApi = params.get("api");
         if (urlApi && urlApi.startsWith("http")) {
@@ -1055,7 +1116,6 @@
         const inputEl = document.getElementById("api-url-input");
         if (inputEl) inputEl.value = State.apiUrl;
 
-        // Muat cache lokal terlebih dahulu agar tampilan langsung muncul instan
         const cached = localStorage.getItem("kantin_cache_data");
         if (cached) {
           try {
@@ -1095,7 +1155,6 @@
       async apiCall(action, payload = {}) {
         if (!State.apiUrl) throw new Error("URL Web App Apps Script belum diatur.");
 
-        // 1. Coba jalur POST standar
         try {
           const res = await fetch(State.apiUrl, {
             method: "POST",
@@ -1108,7 +1167,6 @@
           if (!json.success) throw new Error(json.message || "Terjadi kesalahan pada server.");
           return json.data;
         } catch (postErr) {
-          // 2. Fallback otomatis via GET jika browser HP memblokir POST redirect
           const queryUrl = `${State.apiUrl}${State.apiUrl.includes("?") ? "&" : "?"}action=${encodeURIComponent(action)}&payload=${encodeURIComponent(JSON.stringify(payload))}`;
           const resGet = await fetch(queryUrl, { method: "GET", redirect: "follow" });
           const textGet = await resGet.text();
@@ -1157,7 +1215,6 @@
 
         document.getElementById("header-kantin-name").textContent = State.namaKantin;
 
-        // Perbarui saldo murid yang sedang terpilih di Kasir jika ada
         if (State.selectedSantri) {
           const updated = State.users.find(u => u.ID_Santri === State.selectedSantri.ID_Santri);
           if (updated) {
@@ -1318,13 +1375,6 @@
         document.getElementById("kasir-santri-input").value = "";
         document.getElementById("kasir-santri-select").value = "";
         this.renderSelectedSantri();
-      },
-
-      clearSantri() {
-        State.selectedSantri = null;
-        document.getElementById("kasir-santri-input").value = "";
-        document.getElementById("kasir-santri-select").value = "";
-        document.getElementById("selected-santri-card").classList.add("hidden");
       },
 
       async toggleScanner() {
@@ -1742,7 +1792,6 @@
         document.getElementById("stat-total-users").textContent = State.users.length;
         document.getElementById("settle-available-text").textContent = Format.rp(sum.hakKantinBelumCair);
 
-        // Populate Top-Up Select
         const topSel = document.getElementById("topup-santri-select");
         if (topSel) {
           const prev = topSel.value;
@@ -1751,7 +1800,6 @@
           if (prev) topSel.value = prev;
         }
 
-        // Populate Filter & Cetak Per Kelas Select
         const kelasSel = document.getElementById("print-kelas-select");
         if (kelasSel) {
           const prevKelas = kelasSel.value;
