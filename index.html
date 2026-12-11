@@ -120,7 +120,7 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
             <span class="hidden sm:inline">Sync</span>
           </button>
-          <button type="button" onclick="App.openSettingsModal()" title="Konfigurasi Backend (Terkunci PIN Admin)" class="btn-tactile p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80">
+          <button type="button" onclick="App.openSettingsModal()" title="Konfigurasi Backend Apps Script" class="btn-tactile p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
           </button>
         </div>
@@ -858,18 +858,18 @@
           Masukkan <strong>PIN Admin</strong> terlebih dahulu untuk melihat atau mengubah link Web App Apps Script.
         </div>
         <input type="password" inputmode="numeric" maxlength="8" id="settings-admin-pin-input" onkeyup="if(event.key==='Enter') App.unlockSettingsModal()" placeholder="Masukkan PIN Admin" class="w-full text-center tracking-widest font-extrabold text-base border border-slate-300 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 outline-none" />
-        <div class="flex gap-2">
-          <button type="button" onclick="App.closeSettingsModal()" class="btn-tactile flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs">
-            Batal
-          </button>
-          <button type="button" onclick="App.unlockSettingsModal()" class="btn-tactile flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-xs">
-            Buka Pengaturan
-          </button>
+  <!-- MODAL KONFIGURASI BACKEND APPS SCRIPT -->
+  <div id="settings-modal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-[60] flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="font-extrabold text-base text-slate-900">Konfigurasi Backend Apps Script</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">Masukkan URL Web App Google Apps Script Anda.</p>
         </div>
+        <button type="button" onclick="App.closeSettingsModal()" class="px-2 py-1 rounded-lg bg-slate-100 text-xs font-bold text-slate-600">✕</button>
       </div>
 
-      <!-- STEP 2: FORM URL APPS SCRIPT -->
-      <div id="settings-form-body" class="hidden space-y-4">
+      <div id="settings-form-body" class="space-y-4">
         <div class="space-y-2">
           <label class="text-xs font-bold text-slate-600">Web App URL (Berakhiran /exec)</label>
           <input type="url" id="api-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5 font-mono" />
@@ -1171,7 +1171,7 @@
       startLiveSync() {
         if (State.liveTimer) clearInterval(State.liveTimer);
         State.liveTimer = setInterval(() => {
-          const isTypingPin = ["kasir-pin-desktop", "kasir-pin-mobile", "admin-pin-input", "settings-admin-pin-input"].includes(document.activeElement?.id);
+          const isTypingPin = ["kasir-pin-desktop", "kasir-pin-mobile", "admin-pin-input"].includes(document.activeElement?.id);
           if (!document.hidden && !State.isScanning && !State.isSyncing && !isTypingPin && State.apiUrl) {
             this.syncData(false, true);
           }
@@ -1319,45 +1319,9 @@
 
       openSettingsModal() {
         const modal = document.getElementById("settings-modal");
-        const pinGate = document.getElementById("settings-pin-gate");
-        const formBody = document.getElementById("settings-form-body");
-        const pinInput = document.getElementById("settings-admin-pin-input");
         const urlInput = document.getElementById("api-url-input");
-
         if (urlInput) urlInput.value = State.apiUrl || "";
-        if (pinInput) pinInput.value = "";
-
-        // Jika API belum pernah diset atau admin sudah login, langsung buka form
-        if (!State.apiUrl || State.adminUnlocked) {
-          if (pinGate) pinGate.classList.add("hidden");
-          if (formBody) formBody.classList.remove("hidden");
-        } else {
-          if (pinGate) pinGate.classList.remove("hidden");
-          if (formBody) formBody.classList.add("hidden");
-        }
-
         if (modal) modal.classList.remove("hidden");
-      },
-
-      async unlockSettingsModal() {
-        const pin = (document.getElementById("settings-admin-pin-input")?.value || "").trim();
-        if (!pin) {
-          UI.toast("Masukkan PIN Admin terlebih dahulu.", "warning");
-          return;
-        }
-        UI.loading(true, "Memverifikasi PIN Admin...");
-        try {
-          await this.apiCall("VERIFY_ROLE_PIN", { role: "ADMIN", pin });
-          document.getElementById("settings-pin-gate")?.classList.add("hidden");
-          document.getElementById("settings-form-body")?.classList.remove("hidden");
-          UI.soundSuccess();
-          UI.toast("PIN Admin valid.", "success");
-        } catch (err) {
-          UI.soundError();
-          UI.toast(err.message || "PIN Admin salah!", "error");
-        } finally {
-          UI.loading(false);
-        }
       },
 
       closeSettingsModal() {
